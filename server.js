@@ -16,6 +16,8 @@ app
   .prepare()
   .then(() => {
     createServer((req, res) => {
+      // Stamp true TCP socket IP (overwriting any client-supplied header) for trusted IP fallback
+      req.headers["x-ek-socket-ip"] = req.socket?.remoteAddress || "";
       handle(req, res);
     }).listen(port, () => {
       console.log(

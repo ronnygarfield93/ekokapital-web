@@ -18,7 +18,6 @@ export function SecureSubmissionForm({
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [clientCode, setClientCode] = useState("");
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [isAnonymous, setIsAnonymous] = useState(false);
@@ -78,7 +77,7 @@ export function SecureSubmissionForm({
           full_name: isAnonymous ? "" : fullName,
           email: isAnonymous ? "" : email,
           phone: isAnonymous ? "" : phone,
-          client_code: clientCode,
+          client_code: "",
           subject,
           message,
           website,
@@ -95,7 +94,6 @@ export function SecureSubmissionForm({
         setFullName("");
         setEmail("");
         setPhone("");
-        setClientCode("");
         setSubject("");
         setMessage("");
         await loadCaptcha();
@@ -225,7 +223,7 @@ export function SecureSubmissionForm({
               className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-navy-500 focus:ring-2 focus:ring-navy-500/20"
             />
           </div>
-          <div>
+          <div className="sm:col-span-2">
             <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">
               {isEn ? "Phone / WhatsApp" : "Nomor Telepon / HP"}
             </label>
@@ -238,21 +236,6 @@ export function SecureSubmissionForm({
               className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-navy-500 focus:ring-2 focus:ring-navy-500/20"
             />
           </div>
-          {type === "complaint" && (
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">
-                {isEn ? "Client Code / SID (Optional)" : "Kode Nasabah / SID (Opsional)"}
-              </label>
-              <input
-                type="text"
-                maxLength={40}
-                value={clientCode}
-                onChange={(e) => setClientCode(e.target.value)}
-                placeholder="IDD..."
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-navy-500 focus:ring-2 focus:ring-navy-500/20"
-              />
-            </div>
-          )}
         </div>
       )}
 

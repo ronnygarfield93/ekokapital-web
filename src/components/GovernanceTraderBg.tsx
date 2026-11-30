@@ -23,9 +23,9 @@ export function GovernanceTraderBg() {
   ];
 
   const nodes = [
-    { cx: 440, cy: 322, delay: "0.3s" },
-    { cx: 745, cy: 268, delay: "1.6s" },
-    { cx: 1120, cy: 178, delay: "2.7s" },
+    { cx: 440, cy: 322, delayClass: "eko-pulse-d0" },
+    { cx: 745, cy: 268, delayClass: "eko-pulse-d1" },
+    { cx: 1120, cy: 178, delayClass: "eko-pulse-d2" },
   ];
 
   return (
@@ -194,8 +194,7 @@ export function GovernanceTraderBg() {
               fill="none"
               stroke="#f4df9b"
               strokeWidth="1.4"
-              style={{ animationDelay: n.delay }}
-              className="eko-chart-pulse"
+              className={`eko-chart-pulse ${n.delayClass}`}
             />
             <circle
               cx={n.cx}

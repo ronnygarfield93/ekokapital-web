@@ -33,9 +33,9 @@ export function HeroStockChartBg() {
   ];
 
   const pulsePoints = [
-    { cx: 585, cy: 332, delay: "0s" },
-    { cx: 915, cy: 224, delay: "1.4s" },
-    { cx: 1245, cy: 120, delay: "2.8s" },
+    { cx: 585, cy: 332, delayClass: "eko-pulse-d0" },
+    { cx: 915, cy: 224, delayClass: "eko-pulse-d1" },
+    { cx: 1245, cy: 120, delayClass: "eko-pulse-d2" },
   ];
 
   return (
@@ -205,8 +205,7 @@ export function HeroStockChartBg() {
               fill="none"
               stroke="#f4df9b"
               strokeWidth="1.5"
-              style={{ animationDelay: pt.delay }}
-              className="eko-chart-pulse"
+              className={`eko-chart-pulse ${pt.delayClass}`}
             />
             <circle
               cx={pt.cx}

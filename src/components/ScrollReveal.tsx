@@ -42,11 +42,21 @@ export function ScrollReveal({
     return () => observer.disconnect();
   }, []);
 
+  const delayClass =
+    delayMs >= 300
+      ? "eko-delay-320"
+      : delayMs >= 200
+        ? "eko-delay-240"
+        : delayMs >= 120
+          ? "eko-delay-160"
+          : delayMs > 0
+            ? "eko-delay-80"
+            : "eko-delay-0";
+
   return (
     <div
       ref={ref}
-      style={{ transitionDelay: `${delayMs}ms` }}
-      className={`transition-all duration-700 ease-out will-change-transform ${
+      className={`transition-all duration-700 ease-out will-change-transform ${delayClass} ${
         visible ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
       } ${className}`}
     >

@@ -252,6 +252,32 @@
   animation: eko-chart-beacon 3.2s ease-in-out infinite;
 }
 
+.eko-pulse-d0 {
+  animation-delay: 0s;
+}
+.eko-pulse-d1 {
+  animation-delay: 1.4s;
+}
+.eko-pulse-d2 {
+  animation-delay: 2.7s;
+}
+
+.eko-delay-0 {
+  transition-delay: 0ms;
+}
+.eko-delay-80 {
+  transition-delay: 80ms;
+}
+.eko-delay-160 {
+  transition-delay: 160ms;
+}
+.eko-delay-240 {
+  transition-delay: 240ms;
+}
+.eko-delay-320 {
+  transition-delay: 320ms;
+}
+
 @keyframes eko-marquee {
   0% {
     transform: translateX(0%);

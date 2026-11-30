@@ -134,6 +134,7 @@ function initSchema(db: DatabaseSyncType) {
       cta_label_id TEXT,
       cta_label_en TEXT,
       cta_url TEXT,
+      image_url TEXT,
       show_as_modal INTEGER NOT NULL DEFAULT 0,
       active INTEGER NOT NULL DEFAULT 1,
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -183,6 +184,14 @@ function initSchema(db: DatabaseSyncType) {
     CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions(token_hash);
     CREATE INDEX IF NOT EXISTS idx_rate_limits_key_time ON rate_limits(rate_key, created_at);
   `);
+
+  // Safe schema migration for existing SQLite databases
+  const noticeCols = db
+    .prepare("PRAGMA table_info(notices)")
+    .all() as Array<{ name: string }>;
+  if (!noticeCols.some((c) => c.name === "image_url")) {
+    db.exec("ALTER TABLE notices ADD COLUMN image_url TEXT;");
+  }
 }
 
 function seedInitialData(db: DatabaseSyncType) {
@@ -374,7 +383,9 @@ export function logAdminAction(
   ).run(adminEmail, action, target, ipAddress);
 }
 
-// VA-03: Persistent SQLite sliding-window rate limiter (survives process restarts)
+// VA-03 / VA-AUD-06: Persistent SQLite sliding-window rate limiter with periodic global pruning
+let lastRateLimitPruneAt = 0;
+
 export function checkPersistentRateLimit(
   key: string,
   maxRequests: number,
@@ -383,6 +394,13 @@ export function checkPersistentRateLimit(
   const db = getDb();
   const now = Date.now();
   const cutoff = now - windowMs;
+
+  if (now - lastRateLimitPruneAt > 10 * 60 * 1000) {
+    lastRateLimitPruneAt = now;
+    db.prepare(`DELETE FROM rate_limits WHERE created_at <= ?`).run(
+      now - 60 * 60 * 1000
+    );
+  }
 
   db.prepare(`DELETE FROM rate_limits WHERE rate_key = ? AND created_at <= ?`).run(
     key,

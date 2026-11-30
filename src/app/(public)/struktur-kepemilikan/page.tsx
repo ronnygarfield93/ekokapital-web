@@ -47,8 +47,15 @@ export default async function StrukturKepemilikanPage() {
                 </div>
                 <div className="mt-2 h-3 w-full overflow-hidden rounded-full bg-slate-100">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-navy-800 to-gold-500"
-                    style={{ width: `${Math.max(s.percentage, 3)}%` }}
+                    className={`h-full rounded-full bg-gradient-to-r from-navy-800 to-gold-500 ${
+                      s.percentage >= 90
+                        ? "w-[98%]"
+                        : s.percentage >= 50
+                          ? "w-1/2"
+                          : s.percentage >= 25
+                            ? "w-1/4"
+                            : "w-3"
+                    }`}
                   />
                 </div>
               </div>

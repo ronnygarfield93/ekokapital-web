@@ -8,8 +8,16 @@ export function getServerSecret(): string {
   if (envSecret && envSecret.length >= 32) {
     return envSecret;
   }
-  // Ephemeral per-process fallback in development
-  const g = globalThis as unknown as { __ekEphemeralSecret?: string };
+  const g = globalThis as unknown as {
+    __ekEphemeralSecret?: string;
+    __ekSecretWarned?: boolean;
+  };
+  if (process.env.NODE_ENV === "production" && !g.__ekSecretWarned) {
+    g.__ekSecretWarned = true;
+    console.error(
+      "[SECURITY][ERROR] SESSION_SECRET belum diset atau kurang dari 32 karakter di production! Segera atur SESSION_SECRET minimal 32 karakter acak."
+    );
+  }
   if (!g.__ekEphemeralSecret) {
     g.__ekEphemeralSecret = crypto.randomBytes(32).toString("hex");
   }
@@ -68,11 +76,17 @@ export function generateTicketCode(prefix: "PGD" | "WBS" | "MSG"): string {
   return `${prefix}-${year}-${rand}`;
 }
 
-// VA-03: Prefer X-Real-IP set by trusted reverse proxy ($remote_addr), avoiding spoofable leftmost X-Forwarded-For
+// VA-03 / VA-AUD-01: Prevent client X-Real-IP spoofing on cPanel/LiteSpeed.
+// Only trust X-Real-IP when TRUST_X_REAL_IP=true (e.g., Nginx overriding X-Real-IP with $remote_addr).
+// Otherwise prefer LiteSpeed/proxy-appended rightmost X-Forwarded-For or server.js socket IP.
 export function getClientIp(req: NextRequest): string {
-  const realIp = req.headers.get("x-real-ip");
-  if (realIp && realIp.trim()) {
-    return realIp.trim();
+  if (process.env.TRUST_X_REAL_IP === "true") {
+    const realIp = req.headers.get("x-real-ip")?.trim();
+    if (realIp) return realIp;
+  }
+  if (process.env.TRUST_CLOUDFLARE === "true") {
+    const cfIp = req.headers.get("cf-connecting-ip")?.trim();
+    if (cfIp) return cfIp;
   }
   const forwarded = req.headers.get("x-forwarded-for");
   if (forwarded) {
@@ -83,6 +97,10 @@ export function getClientIp(req: NextRequest): string {
     if (parts.length > 0) {
       return parts[parts.length - 1];
     }
+  }
+  const socketIp = req.headers.get("x-ek-socket-ip")?.trim();
+  if (socketIp) {
+    return socketIp;
   }
   return "127.0.0.1";
 }

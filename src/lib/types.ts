@@ -62,6 +62,7 @@ export interface NoticeItem {
   cta_label_id: string | null;
   cta_label_en: string | null;
   cta_url: string | null;
+  image_url: string | null;
   show_as_modal: number;
   active: number;
   updated_at: string;

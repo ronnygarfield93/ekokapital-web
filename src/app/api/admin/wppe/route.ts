@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getCurrentAdmin } from "@/lib/auth";
+import { getCurrentAdmin, isPasswordChangeRequired } from "@/lib/auth";
 import { getDb, logAdminAction } from "@/lib/db";
 import { getClientIp, verifySameOrigin } from "@/lib/security";
 
@@ -31,6 +31,12 @@ export async function POST(req: NextRequest) {
   }
   const admin = await getCurrentAdmin();
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (isPasswordChangeRequired(admin)) {
+    return NextResponse.json(
+      { error: "Wajib mengganti kata sandi awal di tab Keamanan & Audit Log terlebih dahulu." },
+      { status: 403 }
+    );
+  }
 
   const raw = await req.json().catch(() => null);
   const parsed = wppeSchema.safeParse(raw);
@@ -69,6 +75,12 @@ export async function DELETE(req: NextRequest) {
   }
   const admin = await getCurrentAdmin();
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (isPasswordChangeRequired(admin)) {
+    return NextResponse.json(
+      { error: "Wajib mengganti kata sandi awal di tab Keamanan & Audit Log terlebih dahulu." },
+      { status: 403 }
+    );
+  }
 
   const id = Number(req.nextUrl.searchParams.get("id"));
   if (!Number.isInteger(id) || id <= 0) {

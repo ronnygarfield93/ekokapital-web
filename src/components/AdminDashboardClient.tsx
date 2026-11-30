@@ -91,6 +91,14 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
   const [wppePosEn, setWppePosEn] = useState("Equity Sales");
 
   // Notice form state
+  const noticeFormRef = useRef<HTMLFormElement | null>(null);
+  const noticeFileInputRef = useRef<HTMLInputElement | null>(null);
+  const [editingNoticeId, setEditingNoticeId] = useState<number | null>(null);
+  const [editingNoticeActive, setEditingNoticeActive] = useState(true);
+  const [noticeCurrentImageUrl, setNoticeCurrentImageUrl] = useState<string | null>(null);
+  const [noticeRemoveImage, setNoticeRemoveImage] = useState(false);
+  const [noticeImageFile, setNoticeImageFile] = useState<File | null>(null);
+  const [noticeSaving, setNoticeSaving] = useState(false);
   const [noticeType, setNoticeType] = useState<"fraud_alert" | "announcement">(
     "fraud_alert"
   );
@@ -306,29 +314,83 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
     loadAll();
   };
 
-  const handleCreateNotice = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = await fetch("/api/admin/notices", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        type: noticeType,
-        title_id: noticeTitleId,
-        title_en: noticeTitleEn || noticeTitleId,
-        body_id: noticeBodyId,
-        body_en: noticeBodyEn || noticeBodyId,
-        show_as_modal: noticeModal,
-        active: true,
-      }),
-    });
-    const j = await res.json();
-    if (!res.ok) return flash(j.error || "Gagal menambah pengumuman.", true);
+  const resetNoticeForm = () => {
+    setEditingNoticeId(null);
+    setEditingNoticeActive(true);
+    setNoticeCurrentImageUrl(null);
+    setNoticeRemoveImage(false);
+    setNoticeImageFile(null);
+    setNoticeType("fraud_alert");
     setNoticeTitleId("");
     setNoticeTitleEn("");
     setNoticeBodyId("");
     setNoticeBodyEn("");
-    flash("Pengumuman / Peringatan baru diaktifkan!");
-    loadAll();
+    setNoticeModal(true);
+    if (noticeFileInputRef.current) {
+      noticeFileInputRef.current.value = "";
+    }
+  };
+
+  const startEditNotice = (n: NoticeItem) => {
+    setEditingNoticeId(n.id);
+    setEditingNoticeActive(n.active === 1);
+    setNoticeCurrentImageUrl(n.image_url ?? null);
+    setNoticeRemoveImage(false);
+    setNoticeImageFile(null);
+    setNoticeType(n.type);
+    setNoticeTitleId(n.title_id);
+    setNoticeTitleEn(n.title_en);
+    setNoticeBodyId(n.body_id);
+    setNoticeBodyEn(n.body_en);
+    setNoticeModal(n.show_as_modal === 1);
+    if (noticeFileInputRef.current) {
+      noticeFileInputRef.current.value = "";
+    }
+    setStatusMsg(null);
+    setErrorMsg(null);
+    noticeFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const handleSaveNotice = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setNoticeSaving(true);
+    try {
+      const fd = new FormData();
+      if (editingNoticeId !== null) {
+        fd.append("id", String(editingNoticeId));
+        fd.append("active", String(editingNoticeActive));
+      } else {
+        fd.append("active", "true");
+      }
+      fd.append("type", noticeType);
+      fd.append("title_id", noticeTitleId);
+      fd.append("title_en", noticeTitleEn || noticeTitleId);
+      fd.append("body_id", noticeBodyId);
+      fd.append("body_en", noticeBodyEn || noticeBodyId);
+      fd.append("show_as_modal", String(noticeModal));
+      if (noticeImageFile) {
+        fd.append("file", noticeImageFile);
+      } else if (noticeRemoveImage) {
+        fd.append("remove_image", "true");
+      }
+
+      const isEdit = editingNoticeId !== null;
+      const res = await fetch("/api/admin/notices", {
+        method: isEdit ? "PUT" : "POST",
+        body: fd,
+      });
+      const j = await res.json();
+      if (!res.ok) return flash(j.error || "Gagal menyimpan pengumuman.", true);
+      resetNoticeForm();
+      flash(
+        isEdit
+          ? "Pengumuman / Banner berhasil diperbarui!"
+          : "Pengumuman / Banner baru berhasil diaktifkan!"
+      );
+      loadAll();
+    } finally {
+      setNoticeSaving(false);
+    }
   };
 
   const handleToggleNotice = async (n: NoticeItem) => {
@@ -345,6 +407,7 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
         cta_label_id: n.cta_label_id,
         cta_label_en: n.cta_label_en,
         cta_url: n.cta_url,
+        image_url: n.image_url,
         show_as_modal: n.show_as_modal === 1,
         active: n.active !== 1,
       }),
@@ -356,6 +419,9 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
   const handleDeleteNotice = async (id: number) => {
     if (!confirm("Hapus pengumuman ini?")) return;
     await fetch(`/api/admin/notices?id=${id}`, { method: "DELETE" });
+    if (editingNoticeId === id) {
+      resetNoticeForm();
+    }
     flash("Pengumuman dihapus.");
     loadAll();
   };
@@ -1113,12 +1179,40 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
             {tab === "notices" && (
               <div className="space-y-6">
                 <form
-                  onSubmit={handleCreateNotice}
-                  className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+                  ref={noticeFormRef}
+                  onSubmit={handleSaveNotice}
+                  className={`space-y-4 rounded-2xl border bg-white p-6 shadow-sm ${
+                    editingNoticeId !== null
+                      ? "border-gold-400 ring-1 ring-gold-300"
+                      : "border-slate-200"
+                  }`}
                 >
-                  <h2 className="text-lg font-bold text-navy-900">
-                    Buat Peringatan Anti-Penipuan / Banner Pengumuman
-                  </h2>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="flex items-center gap-2 text-lg font-bold text-navy-900">
+                      {editingNoticeId !== null ? (
+                        <>
+                          <Pencil className="h-5 w-5 text-gold-600" />
+                          Edit Peringatan / Banner Pengumuman
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="h-5 w-5 text-gold-600" />
+                          Buat Peringatan Anti-Penipuan / Banner Pengumuman
+                        </>
+                      )}
+                    </h2>
+                    {editingNoticeId !== null && (
+                      <button
+                        type="button"
+                        onClick={resetNoticeForm}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                        Batal Edit
+                      </button>
+                    )}
+                  </div>
+
                   <div className="grid gap-4 sm:grid-cols-2">
                     <select
                       value={noticeType}
@@ -1136,21 +1230,21 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
                         checked={noticeModal}
                         onChange={(e) => setNoticeModal(e.target.checked)}
                       />
-                      Tampilkan sebagai Modal (1x per sesi)
+                      Tampilkan sebagai Popup Modal (hanya 1x saat awal buka website)
                     </label>
                     <input
                       type="text"
                       required
                       value={noticeTitleId}
                       onChange={(e) => setNoticeTitleId(e.target.value)}
-                      placeholder="Judul Peringatan (ID) *"
+                      placeholder="Judul Peringatan / Banner (ID) *"
                       className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
                     />
                     <input
                       type="text"
                       value={noticeTitleEn}
                       onChange={(e) => setNoticeTitleEn(e.target.value)}
-                      placeholder="Alert Title (EN)"
+                      placeholder="Alert / Banner Title (EN)"
                       className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
                     />
                   </div>
@@ -1159,22 +1253,85 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
                     rows={3}
                     value={noticeBodyId}
                     onChange={(e) => setNoticeBodyId(e.target.value)}
-                    placeholder="Isi pesan peringatan (Bahasa Indonesia) *"
+                    placeholder="Isi pesan peringatan / pengumuman (Bahasa Indonesia) *"
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                   />
                   <textarea
                     rows={3}
                     value={noticeBodyEn}
                     onChange={(e) => setNoticeBodyEn(e.target.value)}
-                    placeholder="Alert message (English)"
+                    placeholder="Alert / announcement message (English)"
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                   />
-                  <button
-                    type="submit"
-                    className="rounded-xl bg-navy-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-navy-700"
-                  >
-                    Simpan Pengumuman
-                  </button>
+
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                      Upload Gambar Banner (PNG / JPG / WebP, Maks 5MB — Opsional)
+                    </label>
+                    <input
+                      ref={noticeFileInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={(e) => {
+                        setNoticeImageFile(e.target.files?.[0] ?? null);
+                        setNoticeRemoveImage(false);
+                      }}
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                    />
+                    {noticeImageFile && (
+                      <p className="mt-1.5 text-[11px] font-medium text-emerald-700">
+                        Gambar dipilih: {noticeImageFile.name} (
+                        {Math.max(1, Math.round(noticeImageFile.size / 1024))} KB)
+                      </p>
+                    )}
+                    {noticeCurrentImageUrl && !noticeRemoveImage && !noticeImageFile && (
+                      <div className="mt-3 flex flex-wrap items-center gap-3">
+                        <img
+                          src={noticeCurrentImageUrl}
+                          alt="Banner saat ini"
+                          className="h-16 w-28 rounded-lg border border-slate-200 bg-white object-cover"
+                        />
+                        <div className="space-y-1 text-xs">
+                          <p className="font-semibold text-slate-700">Gambar banner saat ini terpasang</p>
+                          <button
+                            type="button"
+                            onClick={() => setNoticeRemoveImage(true)}
+                            className="font-semibold text-red-600 underline hover:text-red-800"
+                          >
+                            Hapus gambar ini
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    {noticeRemoveImage && (
+                      <p className="mt-2 text-xs font-semibold text-amber-700">
+                        Gambar banner akan dihapus saat perubahan disimpan.
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="submit"
+                      disabled={noticeSaving}
+                      className="rounded-xl bg-navy-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-navy-700 disabled:opacity-60"
+                    >
+                      {noticeSaving
+                        ? "Menyimpan..."
+                        : editingNoticeId !== null
+                          ? "Simpan Perubahan Banner"
+                          : "Simpan Pengumuman"}
+                    </button>
+                    {editingNoticeId !== null && (
+                      <button
+                        type="button"
+                        onClick={resetNoticeForm}
+                        className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        Batal
+                      </button>
+                    )}
+                  </div>
                 </form>
 
                 <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -1183,26 +1340,54 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
                     {notices.map((n) => (
                       <div
                         key={n.id}
-                        className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 p-4"
+                        className={`flex flex-wrap items-center justify-between gap-4 rounded-xl border p-4 transition ${
+                          editingNoticeId === n.id
+                            ? "border-gold-400 bg-gold-50/50"
+                            : "border-slate-200"
+                        }`}
                       >
-                        <div className="max-w-xl">
-                          <span
-                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                              n.active === 1
-                                ? "bg-emerald-100 text-emerald-800"
-                                : "bg-slate-200 text-slate-600"
-                            }`}
-                          >
-                            {n.active === 1 ? "AKTIF" : "NONAKTIF"}
-                          </span>
-                          <p className="mt-1 text-sm font-bold text-navy-900">
-                            {n.title_id}
-                          </p>
-                          <p className="mt-1 line-clamp-2 text-xs text-slate-600">
-                            {n.body_id}
-                          </p>
+                        <div className="flex min-w-0 flex-1 items-start gap-3">
+                          {n.image_url && (
+                            <img
+                              src={n.image_url}
+                              alt={n.title_id}
+                              className="h-16 w-24 shrink-0 rounded-lg border border-slate-200 bg-slate-50 object-cover"
+                            />
+                          )}
+                          <div className="min-w-0 max-w-xl">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span
+                                className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                  n.active === 1
+                                    ? "bg-emerald-100 text-emerald-800"
+                                    : "bg-slate-200 text-slate-600"
+                                }`}
+                              >
+                                {n.active === 1 ? "AKTIF" : "NONAKTIF"}
+                              </span>
+                              {n.image_url && (
+                                <span className="rounded-full bg-navy-50 px-2 py-0.5 text-[11px] font-semibold text-navy-700">
+                                  Ada Gambar
+                                </span>
+                              )}
+                            </div>
+                            <p className="mt-1 text-sm font-bold text-navy-900">
+                              {n.title_id}
+                            </p>
+                            <p className="mt-1 line-clamp-2 text-xs text-slate-600">
+                              {n.body_id}
+                            </p>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => startEditNotice(n)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-navy-200 bg-navy-50/60 px-3 py-1.5 text-xs font-semibold text-navy-800 hover:bg-navy-100"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            Edit / Gambar
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleToggleNotice(n)}
@@ -1214,6 +1399,7 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
                             type="button"
                             onClick={() => handleDeleteNotice(n.id)}
                             className="rounded-lg p-2 text-red-600 hover:bg-red-50"
+                            title="Hapus"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>

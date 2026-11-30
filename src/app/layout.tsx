@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { Plus_Jakarta_Sans, Playfair_Display } from "next/font/google";
 import "./globals.css";
 
@@ -34,11 +35,13 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Opt root layout into dynamic rendering so Next.js injects the per-request CSP nonce
+  await headers();
   return (
     <html lang="id" className={`${jakarta.variable} ${playfair.variable}`}>
       <body className="font-sans antialiased">{children}</body>
