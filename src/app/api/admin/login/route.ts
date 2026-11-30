@@ -106,5 +106,14 @@ export async function POST(req: NextRequest) {
 
   clearPersistentRateLimit(acctKey);
   clearPersistentRateLimit(ipKey);
-  return NextResponse.json({ ok: true, user: result.user });
+
+  if (result.requires2fa) {
+    return NextResponse.json({
+      ok: true,
+      requires2fa: true,
+      email: result.email,
+    });
+  }
+
+  return NextResponse.json({ ok: true, requires2fa: false, user: result.user });
 }

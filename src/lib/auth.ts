@@ -6,37 +6,32 @@ import {
   sha256,
   verifyPassword,
 } from "./security";
+import {
+  CHALLENGE_2FA_TTL_SEC,
+  sign2faChallenge,
+  verify2faChallenge,
+} from "./totp";
 import type { AdminUser } from "./types";
 
 export const SESSION_COOKIE_NAME = "ek_admin_session";
+export const CHALLENGE_2FA_COOKIE_NAME = "ek_admin_2fa_challenge";
 const SESSION_TTL_HOURS = 12;
 
-export async function createAdminSession(
-  email: string,
-  password: string,
+export async function issueAdminSessionForUser(
+  userId: number,
   ipAddress: string,
-  userAgent: string
-): Promise<{ ok: true; user: AdminUser } | { ok: false; error: string }> {
+  userAgent: string,
+  auditAction = "LOGIN_SUCCESS"
+): Promise<AdminUser | null> {
   const db = getDb();
-  const normalized = email.trim().toLowerCase();
-
   const row = db
     .prepare(
-      `SELECT id, email, name, password_hash, role, must_change_password, created_at, last_login_at
-       FROM admin_users WHERE email = ?`
+      `SELECT id, email, name, role, must_change_password, totp_enabled, created_at, last_login_at
+       FROM admin_users WHERE id = ?`
     )
-    .get(normalized) as
-    | (AdminUser & { password_hash: string })
-    | undefined;
+    .get(userId) as AdminUser | undefined;
 
-  // VA-06: Constant-time password verification to prevent timing-based user enumeration
-  const hashToCheck = row ? row.password_hash : DUMMY_PASSWORD_HASH;
-  const passwordValid = verifyPassword(password, hashToCheck);
-
-  if (!row || !passwordValid) {
-    logAdminAction(normalized || "unknown", "LOGIN_FAILED", "admin_portal", ipAddress);
-    return { ok: false, error: "Email atau kata sandi tidak valid." };
-  }
+  if (!row) return null;
 
   // Purge expired sessions
   db.prepare(`DELETE FROM sessions WHERE expires_at <= datetime('now')`).run();
@@ -56,9 +51,10 @@ export async function createAdminSession(
     `UPDATE admin_users SET last_login_at = datetime('now') WHERE id = ?`
   ).run(row.id);
 
-  logAdminAction(row.email, "LOGIN_SUCCESS", "admin_portal", ipAddress);
+  logAdminAction(row.email, auditAction, "admin_portal", ipAddress);
 
   const cookieStore = await cookies();
+  cookieStore.delete(CHALLENGE_2FA_COOKIE_NAME);
   cookieStore.set(SESSION_COOKIE_NAME, rawToken, {
     httpOnly: true,
     sameSite: "strict", // VA-05: Strict CSRF cookie isolation for admin portal
@@ -67,9 +63,77 @@ export async function createAdminSession(
     maxAge: SESSION_TTL_HOURS * 60 * 60,
   });
 
-  const { password_hash: _ignored, ...safeUser } = { ...row };
-  void _ignored;
-  return { ok: true, user: { ...safeUser } };
+  return { ...row };
+}
+
+export async function createAdminSession(
+  email: string,
+  password: string,
+  ipAddress: string,
+  userAgent: string
+): Promise<
+  | { ok: true; requires2fa: false; user: AdminUser }
+  | { ok: true; requires2fa: true; email: string }
+  | { ok: false; error: string }
+> {
+  const db = getDb();
+  const normalized = email.trim().toLowerCase();
+
+  const row = db
+    .prepare(
+      `SELECT id, email, name, password_hash, role, must_change_password, totp_enabled, created_at, last_login_at
+       FROM admin_users WHERE email = ?`
+    )
+    .get(normalized) as
+    | (AdminUser & { password_hash: string })
+    | undefined;
+
+  // VA-06: Constant-time password verification to prevent timing-based user enumeration
+  const hashToCheck = row ? row.password_hash : DUMMY_PASSWORD_HASH;
+  const passwordValid = verifyPassword(password, hashToCheck);
+
+  if (!row || !passwordValid) {
+    logAdminAction(normalized || "unknown", "LOGIN_FAILED", "admin_portal", ipAddress);
+    return { ok: false, error: "Email atau kata sandi tidak valid." };
+  }
+
+  // If 2FA is active, issue short-lived signed challenge cookie instead of full session
+  if (row.totp_enabled === 1) {
+    const challengeToken = sign2faChallenge(row.id, CHALLENGE_2FA_TTL_SEC);
+    const cookieStore = await cookies();
+    cookieStore.set(CHALLENGE_2FA_COOKIE_NAME, challengeToken, {
+      httpOnly: true,
+      sameSite: "strict",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: CHALLENGE_2FA_TTL_SEC,
+    });
+    logAdminAction(row.email, "LOGIN_2FA_CHALLENGE", "admin_portal", ipAddress);
+    return { ok: true, requires2fa: true, email: row.email };
+  }
+
+  const user = await issueAdminSessionForUser(
+    row.id,
+    ipAddress,
+    userAgent,
+    "LOGIN_SUCCESS"
+  );
+  if (!user) {
+    return { ok: false, error: "Gagal membuat sesi admin." };
+  }
+  return { ok: true, requires2fa: false, user };
+}
+
+export async function get2faChallengeUserId(): Promise<number | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(CHALLENGE_2FA_COOKIE_NAME)?.value;
+  const verified = verify2faChallenge(token);
+  return verified ? verified.userId : null;
+}
+
+export async function clear2faChallengeCookie(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.delete(CHALLENGE_2FA_COOKIE_NAME);
 }
 
 export async function getCurrentSessionTokenHash(): Promise<string | null> {
@@ -86,7 +150,7 @@ export async function getCurrentAdmin(): Promise<AdminUser | null> {
   const db = getDb();
   const row = db
     .prepare(
-      `SELECT u.id, u.email, u.name, u.role, u.must_change_password, u.created_at, u.last_login_at, s.expires_at
+      `SELECT u.id, u.email, u.name, u.role, u.must_change_password, u.totp_enabled, u.created_at, u.last_login_at, s.expires_at
        FROM sessions s
        JOIN admin_users u ON u.id = s.user_id
        WHERE s.token_hash = ?`
@@ -104,7 +168,7 @@ export async function getCurrentAdmin(): Promise<AdminUser | null> {
   return { ...user };
 }
 
-// VA-04: Revoke all other active sessions for an admin user (called on password change)
+// VA-04: Revoke all other active sessions for an admin user (called on password change / 2FA enable)
 export function revokeOtherAdminSessions(
   userId: number,
   keepTokenHash: string | null
@@ -138,4 +202,5 @@ export async function destroyAdminSession(ipAddress: string): Promise<void> {
     }
   }
   cookieStore.delete(SESSION_COOKIE_NAME);
+  cookieStore.delete(CHALLENGE_2FA_COOKIE_NAME);
 }

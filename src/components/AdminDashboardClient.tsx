@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   Bell,
+  Check,
+  Copy,
   ExternalLink,
   FileSpreadsheet,
   FileText,
@@ -15,7 +17,9 @@ import {
   LogOut,
   Pencil,
   Plus,
+  RefreshCw,
   ShieldCheck,
+  Smartphone,
   Trash2,
   Upload,
   Users,
@@ -112,6 +116,21 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
 
+  // 2FA (Google Authenticator) state
+  const [twoFaEnabled, setTwoFaEnabled] = useState(admin.totp_enabled === 1);
+  const [recoveryRemaining, setRecoveryRemaining] = useState(0);
+  const [twoFaLoading, setTwoFaLoading] = useState(false);
+  const [setupQrDataUrl, setSetupQrDataUrl] = useState<string | null>(null);
+  const [setupManualKey, setSetupManualKey] = useState<string | null>(null);
+  const [twoFaConfirmPassword, setTwoFaConfirmPassword] = useState("");
+  const [twoFaConfirmCode, setTwoFaConfirmCode] = useState("");
+  const [newRecoveryCodes, setNewRecoveryCodes] = useState<string[] | null>(null);
+  const [copiedTarget, setCopiedTarget] = useState<string | null>(null);
+  const [twoFaManageMode, setTwoFaManageMode] = useState<null | "disable" | "regenerate">(null);
+  const [twoFaManagePassword, setTwoFaManagePassword] = useState("");
+  const [twoFaManageCode, setTwoFaManageCode] = useState("");
+  const [twoFaError, setTwoFaError] = useState<string | null>(null);
+
   const flash = (msg: string, isError = false) => {
     if (isError) {
       setErrorMsg(msg);
@@ -123,13 +142,14 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
   };
 
   const loadAll = useCallback(async () => {
-    const [pRes, dRes, wRes, nRes, sRes, lRes] = await Promise.all([
+    const [pRes, dRes, wRes, nRes, sRes, lRes, tRes] = await Promise.all([
       fetch("/api/admin/posts"),
       fetch("/api/admin/documents"),
       fetch("/api/admin/wppe"),
       fetch("/api/admin/notices"),
       fetch("/api/admin/submissions"),
       fetch("/api/admin/audit-logs"),
+      fetch("/api/admin/2fa"),
     ]);
 
     if (pRes.status === 401) {
@@ -137,13 +157,14 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
       return;
     }
 
-    const [pJ, dJ, wJ, nJ, sJ, lJ] = await Promise.all([
+    const [pJ, dJ, wJ, nJ, sJ, lJ, tJ] = await Promise.all([
       pRes.json(),
       dRes.json(),
       wRes.json(),
       nRes.json(),
       sRes.json(),
       lRes.json(),
+      tRes.ok ? tRes.json() : Promise.resolve(null),
     ]);
 
     setPosts(pJ.posts || []);
@@ -152,6 +173,10 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
     setNotices(nJ.notices || []);
     setSubmissions(sJ.submissions || []);
     setAuditLogs(lJ.logs || []);
+    if (tJ) {
+      setTwoFaEnabled(Boolean(tJ.enabled));
+      setRecoveryRemaining(Number(tJ.recoveryRemaining || 0));
+    }
   }, [router]);
 
   useEffect(() => {
@@ -455,6 +480,131 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
     router.refresh();
   };
 
+  const handleCopyText = async (text: string, target: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedTarget(target);
+      setTimeout(() => {
+        setCopiedTarget((curr) => (curr === target ? null : curr));
+      }, 2000);
+    } catch {
+      flash("Gagal menyalin ke clipboard. Silakan salin manual.", true);
+    }
+  };
+
+  const handleStart2faSetup = async () => {
+    setTwoFaError(null);
+    setTwoFaLoading(true);
+    try {
+      const res = await fetch("/api/admin/2fa", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "setup" }),
+      });
+      const j = await res.json();
+      if (!res.ok) {
+        const msg = j.error || "Gagal memulai pengaturan 2FA.";
+        setTwoFaError(msg);
+        return flash(msg, true);
+      }
+      setSetupQrDataUrl(j.qrDataUrl || null);
+      setSetupManualKey(j.manualKey || null);
+      setTwoFaConfirmPassword("");
+      setTwoFaConfirmCode("");
+      setNewRecoveryCodes(null);
+      flash("QR Code siap! Scan menggunakan aplikasi Google Authenticator lalu masukkan kode 6 digit.");
+    } catch {
+      setTwoFaError("Tidak dapat terhubung ke server.");
+      flash("Tidak dapat terhubung ke server.", true);
+    } finally {
+      setTwoFaLoading(false);
+    }
+  };
+
+  const handleConfirm2faSetup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setTwoFaError(null);
+    setTwoFaLoading(true);
+    try {
+      const res = await fetch("/api/admin/2fa", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "confirm",
+          currentPassword: twoFaConfirmPassword,
+          code: twoFaConfirmCode,
+        }),
+      });
+      const j = await res.json();
+      if (!res.ok) {
+        const msg = j.error || "Gagal mengaktifkan 2FA.";
+        setTwoFaError(msg);
+        return flash(msg, true);
+      }
+      setTwoFaEnabled(true);
+      setRecoveryRemaining(Number(j.recoveryRemaining || 0));
+      setNewRecoveryCodes(Array.isArray(j.recoveryCodes) ? j.recoveryCodes : null);
+      setSetupQrDataUrl(null);
+      setSetupManualKey(null);
+      setTwoFaConfirmPassword("");
+      setTwoFaConfirmCode("");
+      flash("Google Authenticator 2FA berhasil diaktifkan! Simpan 8 Backup Code di bawah ini di tempat aman.");
+      loadAll();
+      router.refresh();
+    } catch {
+      setTwoFaError("Tidak dapat terhubung ke server.");
+      flash("Tidak dapat terhubung ke server.", true);
+    } finally {
+      setTwoFaLoading(false);
+    }
+  };
+
+  const handleManage2faSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!twoFaManageMode) return;
+    setTwoFaError(null);
+    setTwoFaLoading(true);
+    try {
+      const action =
+        twoFaManageMode === "disable" ? "disable" : "regenerate-recovery";
+      const res = await fetch("/api/admin/2fa", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action,
+          currentPassword: twoFaManagePassword,
+          code: twoFaManageCode,
+        }),
+      });
+      const j = await res.json();
+      if (!res.ok) {
+        const msg = j.error || "Gagal memproses pengaturan 2FA.";
+        setTwoFaError(msg);
+        return flash(msg, true);
+      }
+      setTwoFaManagePassword("");
+      setTwoFaManageCode("");
+      setTwoFaManageMode(null);
+
+      if (action === "disable") {
+        setTwoFaEnabled(false);
+        setRecoveryRemaining(0);
+        setNewRecoveryCodes(null);
+        flash("Google Authenticator 2FA telah dinonaktifkan.");
+      } else {
+        setRecoveryRemaining(Number(j.recoveryRemaining || 0));
+        setNewRecoveryCodes(Array.isArray(j.recoveryCodes) ? j.recoveryCodes : null);
+        flash("8 Backup Code baru berhasil dibuat! Backup code lama sudah tidak berlaku.");
+      }
+      loadAll();
+      router.refresh();
+    } catch {
+      flash("Tidak dapat terhubung ke server.", true);
+    } finally {
+      setTwoFaLoading(false);
+    }
+  };
+
   const unreadCount = submissions.filter((s) => s.status === "new").length;
 
   const navItems: Array<{ key: TabKey; label: string; icon: typeof LayoutDashboard; badge?: number }> = [
@@ -480,6 +630,12 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
           </div>
 
           <div className="flex items-center gap-3 text-xs">
+            {twoFaEnabled && (
+              <span className="hidden items-center gap-1 rounded-md border border-emerald-400/30 bg-emerald-500/15 px-2 py-1 text-[11px] font-bold text-emerald-300 sm:inline-flex">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                2FA Aktif
+              </span>
+            )}
             <span className="hidden text-navy-200 md:inline">
               {admin.email}
             </span>
@@ -1491,40 +1647,391 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
             {/* SECURITY & AUDIT LOGS */}
             {tab === "security" && (
               <div className="space-y-6">
-                <form
-                  onSubmit={handleChangePassword}
-                  className="max-w-lg space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
-                >
-                  <h2 className="text-lg font-bold text-navy-900">
-                    Ubah Kata Sandi Admin
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Minimal 10 karakter, mengandung huruf besar, huruf kecil, dan angka.
-                  </p>
-                  <input
-                    type="password"
-                    required
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
-                    placeholder="Kata sandi saat ini"
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-                  />
-                  <input
-                    type="password"
-                    required
-                    minLength={10}
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Kata sandi baru yang kuat"
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-                  />
-                  <button
-                    type="submit"
-                    className="rounded-xl bg-navy-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-navy-700"
+                <div className="grid gap-6 lg:grid-cols-2">
+                  {/* Google Authenticator 2FA Card */}
+                  <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy-900 text-gold-300">
+                          <Smartphone className="h-5 w-5" />
+                        </div>
+                        <div>
+                          <h2 className="text-lg font-bold text-navy-900">
+                            Autentikasi Dua Faktor (2FA)
+                          </h2>
+                          <p className="text-xs text-slate-500">
+                            Google Authenticator / TOTP 6 digit
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${
+                          twoFaEnabled
+                            ? "bg-emerald-100 text-emerald-800"
+                            : "bg-slate-100 text-slate-600"
+                        }`}
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        {twoFaEnabled ? "Aktif" : "Belum Aktif"}
+                      </span>
+                    </div>
+
+                    {twoFaError && (
+                      <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-700">
+                        {twoFaError}
+                      </div>
+                    )}
+
+                    {/* One-time Backup Codes Display */}
+                    {newRecoveryCodes && newRecoveryCodes.length > 0 && (
+                      <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="text-xs font-bold text-amber-950">
+                              Simpan 8 Backup Code Darurat Anda (Ditampilkan 1 Kali Saja)
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-amber-800">
+                              Gunakan salah satu kode di bawah ini jika HP Anda hilang atau tidak bisa membuka Google Authenticator.
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setNewRecoveryCodes(null)}
+                            className="rounded p-1 text-amber-700 hover:bg-amber-100"
+                            title="Tutup"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+
+                        <div className="mt-3 grid grid-cols-2 gap-2">
+                          {newRecoveryCodes.map((code) => (
+                            <div
+                              key={code}
+                              className="rounded-lg border border-amber-200 bg-white px-3 py-1.5 text-center font-mono text-xs font-bold tracking-wider text-navy-900"
+                            >
+                              {code}
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleCopyText(
+                                newRecoveryCodes.join("\n"),
+                                "recovery"
+                              )
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-800"
+                          >
+                            {copiedTarget === "recovery" ? (
+                              <>
+                                <Check className="h-3.5 w-3.5" />
+                                Tersalin!
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3.5 w-3.5" />
+                                Salin Semua Backup Code
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* State 1: 2FA Disabled */}
+                    {!twoFaEnabled && !setupQrDataUrl && (
+                      <div className="mt-4 space-y-4">
+                        <p className="text-xs leading-relaxed text-slate-600">
+                          Lindungi akun admin dengan verifikasi 2 langkah. Setiap kali login, setelah memasukkan email &amp; kata sandi, sistem akan meminta kode OTP 6 digit dari aplikasi{" "}
+                          <strong>Google Authenticator</strong> di ponsel Anda.
+                        </p>
+                        <button
+                          type="button"
+                          disabled={twoFaLoading}
+                          onClick={handleStart2faSetup}
+                          className="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-4 py-2.5 text-sm font-bold text-white hover:bg-navy-700 disabled:opacity-60"
+                        >
+                          <Smartphone className="h-4 w-4" />
+                          {twoFaLoading
+                            ? "Menyiapkan QR Code..."
+                            : "Aktifkan Google Authenticator"}
+                        </button>
+                      </div>
+                    )}
+
+                    {/* State 2: Setup QR Code & Confirm */}
+                    {!twoFaEnabled && setupQrDataUrl && (
+                      <form
+                        onSubmit={handleConfirm2faSetup}
+                        className="mt-4 space-y-4"
+                      >
+                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                          <p className="text-xs font-bold text-navy-900">
+                            1. Scan QR Code dengan Google Authenticator
+                          </p>
+                          <div className="mt-3 flex flex-col items-center gap-3 sm:flex-row">
+                            <img
+                              src={setupQrDataUrl}
+                              alt="QR Code Google Authenticator"
+                              width={180}
+                              height={180}
+                              className="h-44 w-44 rounded-xl border border-slate-200 bg-white p-2"
+                            />
+                            <div className="flex-1 space-y-2 text-xs text-slate-600">
+                              <p>
+                                Buka <strong>Google Authenticator</strong> → tekan tombol{" "}
+                                <strong>+</strong> → pilih{" "}
+                                <strong>Pindai kode QR</strong>.
+                              </p>
+                              {setupManualKey && (
+                                <div>
+                                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                    Atau masukkan kunci manual (Setup Key):
+                                  </p>
+                                  <div className="mt-1 flex items-center gap-2">
+                                    <code className="block break-all rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-[11px] font-bold text-navy-900">
+                                      {setupManualKey}
+                                    </code>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleCopyText(
+                                          setupManualKey.replace(/\s+/g, ""),
+                                          "manual-key"
+                                        )
+                                      }
+                                      className="shrink-0 rounded-lg border border-slate-300 bg-white p-1.5 text-slate-700 hover:bg-slate-100"
+                                      title="Salin kunci manual"
+                                    >
+                                      {copiedTarget === "manual-key" ? (
+                                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                                      ) : (
+                                        <Copy className="h-3.5 w-3.5" />
+                                      )}
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="space-y-3">
+                          <p className="text-xs font-bold text-navy-900">
+                            2. Konfirmasi Aktivasi 2FA
+                          </p>
+                          <input
+                            type="password"
+                            required
+                            autoComplete="current-password"
+                            value={twoFaConfirmPassword}
+                            onChange={(e) =>
+                              setTwoFaConfirmPassword(e.target.value)
+                            }
+                            placeholder="Kata sandi admin saat ini"
+                            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                          />
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]{6}"
+                            maxLength={6}
+                            required
+                            autoComplete="one-time-code"
+                            value={twoFaConfirmCode}
+                            onChange={(e) =>
+                              setTwoFaConfirmCode(
+                                e.target.value.replace(/\D/g, "").slice(0, 6)
+                              )
+                            }
+                            placeholder="Kode 6 digit dari Google Authenticator"
+                            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 font-mono text-base font-bold tracking-[0.3em] text-navy-900"
+                          />
+                        </div>
+
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="submit"
+                            disabled={
+                              twoFaLoading || twoFaConfirmCode.length !== 6
+                            }
+                            className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-60"
+                          >
+                            {twoFaLoading
+                              ? "Memverifikasi..."
+                              : "Verifikasi & Aktifkan 2FA"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSetupQrDataUrl(null);
+                              setSetupManualKey(null);
+                              setTwoFaConfirmPassword("");
+                              setTwoFaConfirmCode("");
+                            }}
+                            className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                          >
+                            Batal
+                          </button>
+                        </div>
+                      </form>
+                    )}
+
+                    {/* State 3: 2FA Enabled */}
+                    {twoFaEnabled && (
+                      <div className="mt-4 space-y-4">
+                        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs text-emerald-950">
+                          <p className="font-semibold">
+                            Akun {admin.email} dilindungi Google Authenticator 2FA.
+                          </p>
+                          <p className="mt-1 text-emerald-800">
+                            Sisa Backup Code darurat:{" "}
+                            <strong>{recoveryRemaining} kode</strong>
+                          </p>
+                        </div>
+
+                        {twoFaManageMode === null ? (
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setTwoFaManageMode("regenerate");
+                                setTwoFaManagePassword("");
+                                setTwoFaManageCode("");
+                              }}
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-navy-200 bg-navy-50 px-3.5 py-2 text-xs font-bold text-navy-800 hover:bg-navy-100"
+                            >
+                              <RefreshCw className="h-3.5 w-3.5" />
+                              Buat Ulang Backup Code
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setTwoFaManageMode("disable");
+                                setTwoFaManagePassword("");
+                                setTwoFaManageCode("");
+                              }}
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-bold text-red-700 hover:bg-red-100"
+                            >
+                              Nonaktifkan 2FA
+                            </button>
+                          </div>
+                        ) : (
+                          <form
+                            onSubmit={handleManage2faSubmit}
+                            className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4"
+                          >
+                            <p className="text-xs font-bold text-navy-900">
+                              {twoFaManageMode === "disable"
+                                ? "Konfirmasi Nonaktifkan 2FA"
+                                : "Konfirmasi Buat Ulang 8 Backup Code Baru"}
+                            </p>
+                            <p className="text-[11px] text-slate-600">
+                              {twoFaManageMode === "disable"
+                                ? "Masukkan kata sandi admin dan kode OTP 6 digit (atau salah satu Backup Code Anda)."
+                                : "Backup code lama akan hangus dan diganti dengan 8 kode baru."}
+                            </p>
+                            <input
+                              type="password"
+                              required
+                              autoComplete="current-password"
+                              value={twoFaManagePassword}
+                              onChange={(e) =>
+                                setTwoFaManagePassword(e.target.value)
+                              }
+                              placeholder="Kata sandi admin saat ini"
+                              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
+                            />
+                            <input
+                              type="text"
+                              required
+                              autoComplete="one-time-code"
+                              maxLength={twoFaManageMode === "disable" ? 12 : 6}
+                              value={twoFaManageCode}
+                              onChange={(e) =>
+                                setTwoFaManageCode(
+                                  twoFaManageMode === "disable"
+                                    ? e.target.value.toUpperCase()
+                                    : e.target.value.replace(/\D/g, "").slice(0, 6)
+                                )
+                              }
+                              placeholder={
+                                twoFaManageMode === "disable"
+                                  ? "Kode OTP 6 digit atau Backup Code (XXXX-XXXX)"
+                                  : "Kode OTP 6 digit dari Google Authenticator"
+                              }
+                              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 font-mono text-sm font-bold tracking-wider"
+                            />
+                            <div className="flex flex-wrap gap-2">
+                              <button
+                                type="submit"
+                                disabled={twoFaLoading}
+                                className={`rounded-xl px-4 py-2 text-xs font-bold text-white disabled:opacity-60 ${
+                                  twoFaManageMode === "disable"
+                                    ? "bg-red-600 hover:bg-red-700"
+                                    : "bg-navy-800 hover:bg-navy-700"
+                                }`}
+                              >
+                                {twoFaLoading
+                                  ? "Memproses..."
+                                  : twoFaManageMode === "disable"
+                                    ? "Ya, Nonaktifkan 2FA"
+                                    : "Buat 8 Backup Code Baru"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setTwoFaManageMode(null)}
+                                className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                              >
+                                Batal
+                              </button>
+                            </div>
+                          </form>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Change Password Card */}
+                  <form
+                    onSubmit={handleChangePassword}
+                    className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
                   >
-                    Perbarui Kata Sandi
-                  </button>
-                </form>
+                    <h2 className="text-lg font-bold text-navy-900">
+                      Ubah Kata Sandi Admin
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Minimal 10 karakter, mengandung huruf besar, huruf kecil, dan angka.
+                    </p>
+                    <input
+                      type="password"
+                      required
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      placeholder="Kata sandi saat ini"
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                    />
+                    <input
+                      type="password"
+                      required
+                      minLength={10}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Kata sandi baru yang kuat"
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                    />
+                    <button
+                      type="submit"
+                      className="rounded-xl bg-navy-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-navy-700"
+                    >
+                      Perbarui Kata Sandi
+                    </button>
+                  </form>
+                </div>
 
                 <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                   <h3 className="font-bold text-navy-900">

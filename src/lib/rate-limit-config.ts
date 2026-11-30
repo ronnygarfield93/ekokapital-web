@@ -19,6 +19,11 @@ export const RATE_LIMITS = {
     maxRequests: 6,
     windowMs: 5 * 60 * 1000,
   },
+  // Verifikasi kode OTP / Backup Code 2FA: maks 3 kali gagal per 5 menit per akun
+  adminOtpVerify: {
+    maxRequests: 3,
+    windowMs: 5 * 60 * 1000,
+  },
   // Ubah password admin: maks 3 kali gagal per 5 menit per akun
   adminPasswordChange: {
     maxRequests: 3,

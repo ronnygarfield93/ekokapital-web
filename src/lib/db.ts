@@ -67,6 +67,11 @@ function initSchema(db: DatabaseSyncType) {
       password_hash TEXT NOT NULL,
       role TEXT NOT NULL DEFAULT 'superadmin',
       must_change_password INTEGER NOT NULL DEFAULT 1,
+      totp_enabled INTEGER NOT NULL DEFAULT 0,
+      totp_secret_enc TEXT,
+      totp_pending_secret_enc TEXT,
+      totp_last_step INTEGER NOT NULL DEFAULT 0,
+      totp_recovery_hashes TEXT,
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       last_login_at TEXT
     );
@@ -199,6 +204,26 @@ function initSchema(db: DatabaseSyncType) {
     .all() as Array<{ name: string }>;
   if (!docCols.some((c) => c.name === "original_filename")) {
     db.exec("ALTER TABLE documents ADD COLUMN original_filename TEXT;");
+  }
+
+  const adminCols = db
+    .prepare("PRAGMA table_info(admin_users)")
+    .all() as Array<{ name: string }>;
+  const adminColNames = new Set(adminCols.map((c) => c.name));
+  if (!adminColNames.has("totp_enabled")) {
+    db.exec("ALTER TABLE admin_users ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0;");
+  }
+  if (!adminColNames.has("totp_secret_enc")) {
+    db.exec("ALTER TABLE admin_users ADD COLUMN totp_secret_enc TEXT;");
+  }
+  if (!adminColNames.has("totp_pending_secret_enc")) {
+    db.exec("ALTER TABLE admin_users ADD COLUMN totp_pending_secret_enc TEXT;");
+  }
+  if (!adminColNames.has("totp_last_step")) {
+    db.exec("ALTER TABLE admin_users ADD COLUMN totp_last_step INTEGER NOT NULL DEFAULT 0;");
+  }
+  if (!adminColNames.has("totp_recovery_hashes")) {
+    db.exec("ALTER TABLE admin_users ADD COLUMN totp_recovery_hashes TEXT;");
   }
 }
 

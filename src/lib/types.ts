@@ -96,6 +96,7 @@ export interface AdminUser {
   name: string;
   role: "superadmin" | "editor";
   must_change_password: number;
+  totp_enabled: number;
   created_at: string;
   last_login_at: string | null;
 }
