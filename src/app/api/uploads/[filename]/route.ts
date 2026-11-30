@@ -2,10 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { NextRequest, NextResponse } from "next/server";
-import { checkPersistentRateLimit } from "@/lib/db";
+import { checkPersistentRateLimit, getDb } from "@/lib/db";
 import { RATE_LIMITS } from "@/lib/rate-limit-config";
 import { getClientIp } from "@/lib/security";
-import { resolveSafeUploadPath } from "@/lib/uploads";
+import { resolveSafeUploadPath, sanitizeDownloadFilename } from "@/lib/uploads";
 
 const MIME_MAP: Record<string, string> = {
   ".pdf": "application/pdf",
@@ -98,7 +98,33 @@ export async function GET(
   const stat = fs.statSync(fullPath);
   const webStream = Readable.toWeb(fs.createReadStream(fullPath)) as ReadableStream;
 
-  // VA-07: Stream files with strict sandbox CSP & safe attachment disposition for downloads
+  // Resolve original download filename from DB while keeping obfuscated UUID filename on disk/URL
+  let downloadFilename = filename;
+  if (!isInlineImage) {
+    try {
+      const db = getDb();
+      const doc = db
+        .prepare("SELECT original_filename, title_id FROM documents WHERE file_url = ? LIMIT 1")
+        .get(`/api/uploads/${filename}`) as
+        | { original_filename: string | null; title_id: string }
+        | undefined;
+      if (doc?.original_filename) {
+        downloadFilename = sanitizeDownloadFilename(doc.original_filename, ext);
+      } else if (doc?.title_id) {
+        downloadFilename = sanitizeDownloadFilename(doc.title_id, ext);
+      }
+    } catch {
+      downloadFilename = filename;
+    }
+  }
+
+  const asciiFallback = downloadFilename.replace(/[^\x20-\x7e]/g, "_").replace(/["\\;]/g, "_");
+  const encodedUtf8 = encodeURIComponent(downloadFilename);
+  const disposition = isInlineImage
+    ? `inline; filename="${asciiFallback}"`
+    : `attachment; filename="${asciiFallback}"; filename*=UTF-8''${encodedUtf8}`;
+
+  // VA-07: Stream files with strict sandbox CSP & original download filename via RFC 5987 Content-Disposition
   return new NextResponse(webStream, {
     status: 200,
     headers: {
@@ -106,9 +132,7 @@ export async function GET(
       "Content-Length": String(stat.size),
       "X-Content-Type-Options": "nosniff",
       "Content-Security-Policy": "default-src 'none'; sandbox",
-      "Content-Disposition": isInlineImage
-        ? `inline; filename="${filename}"`
-        : `attachment; filename="${filename}"`,
+      "Content-Disposition": disposition,
       "Cache-Control": isInlineImage ? "public, max-age=86400" : "private, no-cache",
       "X-RateLimit-Limit": String(policy.maxRequests),
       "X-RateLimit-Remaining": String(limit.remaining),

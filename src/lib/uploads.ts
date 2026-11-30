@@ -18,10 +18,32 @@ export function getUploadsDir(): string {
   return resolved;
 }
 
+export function sanitizeDownloadFilename(
+  rawName: string,
+  verifiedExt: string
+): string {
+  const baseOnly = path.basename(rawName || "").trim();
+  const withoutExt = baseOnly.replace(/\.[^.]+$/, "");
+  const cleaned = withoutExt
+    .replace(/[\r\n\t\x00-\x1f<>:"/\\|?*;]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 140);
+  const safeBase = cleaned || "dokumen-ekokapital";
+  return `${safeBase}${verifiedExt}`;
+}
+
 export async function saveSecureUpload(
   file: File,
   kind: "pdf" | "image" | "installer"
-): Promise<{ filename: string; url: string; mime: string; ext: string; sizeBytes: number }> {
+): Promise<{
+  filename: string;
+  originalFilename: string;
+  url: string;
+  mime: string;
+  ext: string;
+  sizeBytes: number;
+}> {
   const maxBytes =
     kind === "pdf"
       ? MAX_PDF_BYTES
@@ -53,11 +75,13 @@ export async function saveSecureUpload(
   }
 
   const safeName = `${Date.now()}-${crypto.randomUUID()}${check.ext}`;
+  const originalFilename = sanitizeDownloadFilename(file.name, check.ext);
   const fullPath = path.join(getUploadsDir(), safeName);
   fs.writeFileSync(fullPath, buffer);
 
   return {
     filename: safeName,
+    originalFilename,
     url: `/api/uploads/${safeName}`,
     mime: check.mime,
     ext: check.ext,

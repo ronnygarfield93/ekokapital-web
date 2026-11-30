@@ -66,6 +66,7 @@ export async function POST(req: NextRequest) {
   let descEn = "";
   let fileUrl = "";
   let fileSize = "PDF";
+  let originalFilename: string | null = null;
 
   try {
     if (contentType.includes("multipart/form-data")) {
@@ -85,6 +86,7 @@ export async function POST(req: NextRequest) {
         const uploaded = await saveSecureUpload(file, uploadKind);
         fileUrl = uploaded.url;
         fileSize = formatUploadedFileSize(uploaded.sizeBytes, uploaded.ext);
+        originalFilename = uploaded.originalFilename;
       } else if (externalUrl) {
         if (!isSafeUrl(externalUrl)) {
           return NextResponse.json(
@@ -145,8 +147,8 @@ export async function POST(req: NextRequest) {
     .prepare(
       `INSERT INTO documents (
         category, year, title_id, title_en, description_id, description_en,
-        file_url, file_size, published
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`
+        file_url, file_size, original_filename, published
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`
     )
     .run(
       parsedCat.data,
@@ -156,7 +158,8 @@ export async function POST(req: NextRequest) {
       descId,
       descEn,
       fileUrl,
-      fileSize
+      fileSize,
+      originalFilename
     );
 
   logAdminAction(admin.email, "CREATE_DOCUMENT", `${parsedCat.data}:${titleId}`, getClientIp(req));
@@ -239,8 +242,10 @@ export async function PUT(req: NextRequest) {
 
   const db = getDb();
   const existing = db
-    .prepare("SELECT id, file_url, file_size FROM documents WHERE id = ?")
-    .get(id) as { id: number; file_url: string; file_size: string } | undefined;
+    .prepare("SELECT id, file_url, file_size, original_filename FROM documents WHERE id = ?")
+    .get(id) as
+    | { id: number; file_url: string; file_size: string; original_filename: string | null }
+    | undefined;
 
   if (!existing) {
     return NextResponse.json({ error: "Dokumen tidak ditemukan." }, { status: 404 });
@@ -248,6 +253,7 @@ export async function PUT(req: NextRequest) {
 
   let nextFileUrl = existing.file_url;
   let nextFileSize = existing.file_size;
+  let nextOriginalFilename: string | null = existing.original_filename ?? null;
   let shouldDeleteOldLocal = false;
 
   try {
@@ -256,6 +262,7 @@ export async function PUT(req: NextRequest) {
       const uploaded = await saveSecureUpload(uploadedFile, uploadKind);
       nextFileUrl = uploaded.url;
       nextFileSize = formatUploadedFileSize(uploaded.sizeBytes, uploaded.ext);
+      nextOriginalFilename = uploaded.originalFilename;
       shouldDeleteOldLocal = existing.file_url !== nextFileUrl;
     } else if (incomingUrl && incomingUrl !== existing.file_url) {
       if (!isSafeUrl(incomingUrl)) {
@@ -270,6 +277,9 @@ export async function PUT(req: NextRequest) {
         : parsedCat.data === "etop_desktop"
           ? "Installer"
           : "PDF";
+      if (!incomingUrl.startsWith("/api/uploads/")) {
+        nextOriginalFilename = null;
+      }
       shouldDeleteOldLocal = true;
     }
   } catch (err) {
@@ -282,7 +292,8 @@ export async function PUT(req: NextRequest) {
   db.prepare(
     `UPDATE documents
      SET category = ?, year = ?, title_id = ?, title_en = ?,
-         description_id = ?, description_en = ?, file_url = ?, file_size = ?
+         description_id = ?, description_en = ?, file_url = ?, file_size = ?,
+         original_filename = ?
      WHERE id = ?`
   ).run(
     parsedCat.data,
@@ -293,6 +304,7 @@ export async function PUT(req: NextRequest) {
     descEn,
     nextFileUrl,
     nextFileSize,
+    nextOriginalFilename,
     id
   );
 

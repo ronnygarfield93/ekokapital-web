@@ -1056,6 +1056,11 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
                             <p className="mt-1 text-sm font-bold text-navy-900">
                               {d.title_id}
                             </p>
+                            {d.original_filename && (
+                              <p className="mt-0.5 text-[11px] font-medium text-emerald-700">
+                                Nama unduhan: <span className="font-mono">{d.original_filename}</span>
+                              </p>
+                            )}
                             <p className="mt-0.5 truncate text-[11px] font-mono text-slate-400">
                               {d.file_url}
                             </p>

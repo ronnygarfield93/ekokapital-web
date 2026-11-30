@@ -109,6 +109,7 @@ function initSchema(db: DatabaseSyncType) {
       description_en TEXT NOT NULL DEFAULT '',
       file_url TEXT NOT NULL,
       file_size TEXT NOT NULL DEFAULT 'PDF',
+      original_filename TEXT,
       published INTEGER NOT NULL DEFAULT 1,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
@@ -191,6 +192,13 @@ function initSchema(db: DatabaseSyncType) {
     .all() as Array<{ name: string }>;
   if (!noticeCols.some((c) => c.name === "image_url")) {
     db.exec("ALTER TABLE notices ADD COLUMN image_url TEXT;");
+  }
+
+  const docCols = db
+    .prepare("PRAGMA table_info(documents)")
+    .all() as Array<{ name: string }>;
+  if (!docCols.some((c) => c.name === "original_filename")) {
+    db.exec("ALTER TABLE documents ADD COLUMN original_filename TEXT;");
   }
 }
 

@@ -37,6 +37,7 @@ export interface DocumentItem {
   description_en: string;
   file_url: string;
   file_size: string;
+  original_filename?: string | null;
   published: number;
   created_at: string;
 }
