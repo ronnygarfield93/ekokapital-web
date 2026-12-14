@@ -2,7 +2,8 @@ module.exports = {
   apps: [
     {
       name: "ekokapital-web",
-      script: ".next/standalone/server.js",
+      script: "server.js",
+      cwd: __dirname,
       env: {
         NODE_ENV: "production",
         PORT: 3000,

@@ -212,6 +212,116 @@ export async function saveSecureUpload(
   };
 }
 
+export function getChunkTempPath(uploadId: string): string | null {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(uploadId)) {
+    return null;
+  }
+  const uploadsDir = getUploadsDir();
+  const target = path.resolve(uploadsDir, `.chunk-${uploadId.toLowerCase()}`);
+  if (!target.startsWith(path.resolve(uploadsDir) + path.sep)) {
+    return null;
+  }
+  return target;
+}
+
+export function pruneStaleChunkUploads(maxAgeMs = 2 * 60 * 60 * 1000): void {
+  const uploadsDir = getUploadsDir();
+  const cutoff = Date.now() - maxAgeMs;
+  try {
+    for (const entry of fs.readdirSync(uploadsDir)) {
+      if (!entry.startsWith(".chunk-") && !entry.startsWith(".tmp-")) continue;
+      const fullPath = path.join(uploadsDir, entry);
+      try {
+        const stat = fs.statSync(fullPath);
+        if (stat.mtimeMs < cutoff) {
+          fs.unlinkSync(fullPath);
+        }
+      } catch {
+        // Ignore individual stat/unlink errors
+      }
+    }
+  } catch {
+    // Ignore readdir errors
+  }
+}
+
+export function finalizeChunkedUpload(
+  tmpPath: string,
+  originalName: string,
+  kind: "pdf" | "installer"
+): {
+  filename: string;
+  originalFilename: string;
+  url: string;
+  mime: string;
+  ext: string;
+  sizeBytes: number;
+} {
+  const limits = getUploadLimits();
+  const maxBytes = kind === "installer" ? limits.maxInstallerBytes : limits.maxPdfBytes;
+  const maxMb = kind === "installer" ? limits.maxInstallerMb : limits.maxPdfMb;
+  const sizeErrorMessage =
+    kind === "installer"
+      ? `Ukuran file installer harus antara 1 byte hingga ${maxMb} MB.`
+      : `Ukuran file PDF harus antara 1 byte hingga ${maxMb} MB.`;
+
+  if (!fs.existsSync(tmpPath)) {
+    throw new Error("File sementara unggahan tidak ditemukan atau sudah kedaluwarsa. Silakan unggah ulang.");
+  }
+
+  let stat: fs.Stats;
+  try {
+    stat = fs.statSync(tmpPath);
+  } catch {
+    throw new Error("Gagal membaca file sementara unggahan.");
+  }
+
+  const totalBytes = stat.size;
+  if (totalBytes <= 0 || totalBytes > maxBytes) {
+    safeUnlink(tmpPath);
+    throw new Error(sizeErrorMessage);
+  }
+
+  // Read ONLY first 4 KB and last 4 KB from disk (8 KB RAM total even for 350 MB file!)
+  const headLen = Math.min(SAMPLE_WINDOW_BYTES, totalBytes);
+  const tailLen = Math.min(SAMPLE_WINDOW_BYTES, totalBytes);
+  const headBuf = Buffer.alloc(headLen);
+  const tailBuf = Buffer.alloc(tailLen);
+
+  const fd = fs.openSync(tmpPath, "r");
+  try {
+    fs.readSync(fd, headBuf, 0, headLen, 0);
+    fs.readSync(fd, tailBuf, 0, tailLen, Math.max(0, totalBytes - tailLen));
+  } finally {
+    fs.closeSync(fd);
+  }
+
+  const check = verifyFileMagicBytes(headBuf, kind, originalName, tailBuf);
+  if (!check.valid) {
+    safeUnlink(tmpPath);
+    throw new Error(
+      kind === "installer"
+        ? "File tidak valid. Hanya installer .exe, .msi, .zip, .dmg, atau .pkg asli yang diizinkan."
+        : "File tidak valid. Hanya dokumen PDF asli yang diizinkan."
+    );
+  }
+
+  const uploadsDir = getUploadsDir();
+  const safeName = `${Date.now()}-${crypto.randomUUID()}${check.ext}`;
+  const originalFilename = sanitizeDownloadFilename(originalName, check.ext);
+  const fullPath = path.join(uploadsDir, safeName);
+  fs.renameSync(tmpPath, fullPath);
+
+  return {
+    filename: safeName,
+    originalFilename,
+    url: `/api/uploads/${safeName}`,
+    mime: check.mime,
+    ext: check.ext,
+    sizeBytes: totalBytes,
+  };
+}
+
 export function resolveSafeUploadPath(filename: string): string | null {
   // Strict allowlist: digits, letters, hyphens, single extension
   if (!/^[a-zA-Z0-9-]+\.(pdf|png|jpg|webp|zip|exe|msi|dmg|pkg)$/.test(filename)) {

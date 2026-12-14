@@ -8,6 +8,7 @@ fs.mkdirSync(path.join(__dirname, "data"), { recursive: true });
 fs.mkdirSync(path.join(__dirname, "uploads"), { recursive: true });
 
 const port = parseInt(process.env.PORT || "3000", 10);
+const hostname = process.env.HOSTNAME || "0.0.0.0";
 const dev = process.env.NODE_ENV !== "production";
 const app = next({ dev, dir: __dirname });
 const handle = app.getRequestHandler();
@@ -19,9 +20,9 @@ app
       // Stamp true TCP socket IP (overwriting any client-supplied header) for trusted IP fallback
       req.headers["x-ek-socket-ip"] = req.socket?.remoteAddress || "";
       handle(req, res);
-    }).listen(port, () => {
+    }).listen(port, hostname, () => {
       console.log(
-        `> Ekokapital Web listening on port ${port} (${dev ? "development" : "production"})`
+        `> Ekokapital Web listening on http://${hostname}:${port} (${dev ? "development" : "production"})`
       );
     });
   })

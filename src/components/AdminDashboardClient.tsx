@@ -384,8 +384,123 @@ export function AdminDashboardClient({
     setDocSaving(true);
     setDocUploadProgress(docFile ? "Menyiapkan unggahan file..." : "Menyimpan perubahan...");
     try {
-      const fd = new FormData();
       const isEdit = editingDocId !== null;
+      const CHUNK_SIZE = 5 * 1024 * 1024; // 5 MB per bagian (hemat RAM VPS & anti 502/413)
+
+      if (docFile && docFile.size > CHUNK_SIZE) {
+        const uploadId =
+          typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+            ? crypto.randomUUID()
+            : `${Date.now().toString(16).padStart(8, "0")}-0000-4000-8000-${Math.random()
+                .toString(16)
+                .slice(2, 14)
+                .padEnd(12, "0")}`;
+        const totalChunks = Math.ceil(docFile.size / CHUNK_SIZE);
+        const totalMb = (docFile.size / (1024 * 1024)).toFixed(1);
+        const uploadKind = docCat === "etop_desktop" ? "installer" : "pdf";
+
+        const abortChunkSession = async () => {
+          try {
+            await fetch(
+              `/api/admin/documents/upload-chunk?uploadId=${encodeURIComponent(uploadId)}`,
+              { method: "DELETE" }
+            );
+          } catch {
+            // Ignore cleanup failure
+          }
+        };
+
+        for (let idx = 0; idx < totalChunks; idx++) {
+          const start = idx * CHUNK_SIZE;
+          const end = Math.min(docFile.size, start + CHUNK_SIZE);
+          const chunkBlob = docFile.slice(start, end);
+          const loadedBeforeMb = (start / (1024 * 1024)).toFixed(1);
+          const pctBefore = Math.min(99, Math.round((start / docFile.size) * 100));
+          setDocUploadProgress(
+            `Mengunggah file... ${pctBefore}% — Bagian ${idx + 1}/${totalChunks} (${loadedBeforeMb} / ${totalMb} MB)`
+          );
+
+          const chunkRes = await fetch(
+            `/api/admin/documents/upload-chunk?uploadId=${encodeURIComponent(
+              uploadId
+            )}&index=${idx}&total=${totalChunks}&kind=${uploadKind}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/octet-stream" },
+              body: chunkBlob,
+            }
+          );
+
+          let chunkJson: Record<string, unknown> = {};
+          try {
+            chunkJson = await chunkRes.json();
+          } catch {
+            chunkJson = {};
+          }
+
+          if (!chunkRes.ok) {
+            await abortChunkSession();
+            const msg =
+              typeof chunkJson.error === "string"
+                ? chunkJson.error
+                : `Gagal mengunggah bagian ${idx + 1}/${totalChunks} (HTTP ${chunkRes.status}).`;
+            setDocError(msg);
+            flash(msg, true);
+            return;
+          }
+        }
+
+        setDocUploadProgress(
+          `File terkirim (${totalMb} MB), memvalidasi format & menyimpan di server...`
+        );
+
+        const parsedYear = docYear.trim() ? Number(docYear.trim()) : null;
+        const finishRes = await fetch("/api/admin/documents/upload-chunk", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "complete",
+            uploadId,
+            fileName: docFile.name,
+            id: isEdit ? editingDocId : null,
+            category: docCat,
+            year: Number.isInteger(parsedYear) ? parsedYear : null,
+            title_id: docTitleId,
+            title_en: docTitleEn || docTitleId,
+            description_id: docDescId,
+            description_en: docDescEn || docDescId,
+          }),
+        });
+
+        let finishJson: Record<string, unknown> = {};
+        try {
+          finishJson = await finishRes.json();
+        } catch {
+          finishJson = {};
+        }
+
+        if (!finishRes.ok) {
+          await abortChunkSession();
+          const msg =
+            typeof finishJson.error === "string"
+              ? finishJson.error
+              : `Gagal memvalidasi/menyimpan file di server (HTTP ${finishRes.status}).`;
+          setDocError(msg);
+          flash(msg, true);
+          return;
+        }
+
+        resetDocForm();
+        flash(
+          isEdit
+            ? "Data & file baru berhasil diperbarui!"
+            : "Dokumen/aplikasi berhasil ditambahkan!"
+        );
+        loadAll();
+        return;
+      }
+
+      const fd = new FormData();
       if (isEdit) {
         fd.append("_method", "PUT");
         fd.append("id", String(editingDocId));
