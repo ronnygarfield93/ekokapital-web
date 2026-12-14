@@ -101,6 +101,7 @@ export function AdminDashboardClient({
   const [docDescEn, setDocDescEn] = useState("");
   const [docUrl, setDocUrl] = useState("");
   const [docFile, setDocFile] = useState<File | null>(null);
+  const [docRemoveFile, setDocRemoveFile] = useState(false);
 
   // WPPE form state
   const [wppeName, setWppeName] = useState("");
@@ -336,6 +337,7 @@ export function AdminDashboardClient({
     setDocDescEn("");
     setDocUrl("");
     setDocFile(null);
+    setDocRemoveFile(false);
     setDocError(null);
     setDocUploadProgress(null);
     if (docFileInputRef.current) {
@@ -354,6 +356,7 @@ export function AdminDashboardClient({
     setDocDescEn(doc.description_en || "");
     setDocUrl(doc.file_url);
     setDocFile(null);
+    setDocRemoveFile(false);
     setDocError(null);
     setDocUploadProgress(null);
     if (docFileInputRef.current) {
@@ -513,6 +516,8 @@ export function AdminDashboardClient({
       fd.append("description_en", docDescEn || docDescId);
       if (docFile) {
         fd.append("file", docFile);
+      } else if (isEdit && docRemoveFile) {
+        fd.append("remove_file", "true");
       } else if (docUrl.trim()) {
         fd.append("file_url", docUrl.trim());
       }
@@ -544,12 +549,15 @@ export function AdminDashboardClient({
       }
 
       const hadFile = Boolean(docFile);
+      const removedFileOnly = isEdit && docRemoveFile && !hadFile;
       resetDocForm();
       flash(
         isEdit
           ? hadFile
             ? "Data & file baru berhasil diperbarui!"
-            : "Perubahan dokumen/aplikasi berhasil disimpan!"
+            : removedFileOnly
+              ? "File berhasil dihapus tanpa mengubah judul/deskripsi menu!"
+              : "Perubahan dokumen/aplikasi berhasil disimpan!"
           : "Dokumen/aplikasi berhasil ditambahkan!"
       );
       loadAll();
@@ -563,8 +571,38 @@ export function AdminDashboardClient({
     }
   };
 
+  const handleRemoveDocFile = async (doc: DocumentItem) => {
+    if (
+      !confirm(
+        `Hapus file terunggah untuk "${doc.title_id}" saja?\n\nJudul, kategori, dan deskripsi menu tetap tersimpan dan Anda bisa mengunggah file pengganti kapan saja.`
+      )
+    ) {
+      return;
+    }
+    try {
+      const res = await fetch("/api/admin/documents", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "remove-file", id: doc.id }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return flash(j.error || "Gagal menghapus file dokumen.", true);
+      }
+      if (editingDocId === doc.id) {
+        setEditingDocCurrentUrl("");
+        setDocUrl("");
+        setDocRemoveFile(false);
+      }
+      flash(`File untuk "${doc.title_id}" berhasil dihapus (isi menu tetap dipertahankan).`);
+      loadAll();
+    } catch {
+      flash("Tidak dapat terhubung ke server saat menghapus file.", true);
+    }
+  };
+
   const handleDeleteDoc = async (id: number) => {
-    if (!confirm("Hapus dokumen ini?")) return;
+    if (!confirm("Hapus seluruh menu dokumen ini beserta filenya secara permanen?")) return;
     await fetch(`/api/admin/documents?id=${id}`, { method: "DELETE" });
     if (editingDocId === id) {
       resetDocForm();
@@ -1265,13 +1303,33 @@ export function AdminDashboardClient({
                       </p>
                       <p className="mt-1 break-all text-amber-800">
                         File saat ini:{" "}
-                        <span className="font-mono">{editingDocCurrentUrl}</span>
+                        {editingDocCurrentUrl ? (
+                          <span className="font-mono">{editingDocCurrentUrl}</span>
+                        ) : (
+                          <span className="font-semibold text-rose-700">
+                            Belum ada file terunggah
+                          </span>
+                        )}
                       </p>
                       <p className="mt-1 text-amber-800">
                         {docCat === "etop_desktop"
-                          ? "Pilih file installer baru (.exe / .msi / .zip / .dmg / .pkg) di bawah untuk langsung mengganti link/file lama ke server lokal, atau masukkan URL HTTPS baru."
-                          : "Pilih file PDF baru di bawah untuk langsung mengganti link/file lama ke server lokal, atau biarkan kosong jika hanya ingin mengubah judul/kategori."}
+                          ? "Pilih file installer baru (.exe / .msi / .zip / .dmg / .pkg) di bawah untuk mengganti/mengunggah file ke server, atau masukkan URL HTTPS."
+                          : "Pilih file PDF baru di bawah untuk mengganti/mengunggah file ke server, atau biarkan kosong jika hanya ingin mengubah judul/kategori."}
                       </p>
+                      {editingDocCurrentUrl && !docFile && (
+                        <label className="mt-2.5 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-700">
+                          <input
+                            type="checkbox"
+                            checked={docRemoveFile}
+                            onChange={(e) => {
+                              setDocRemoveFile(e.target.checked);
+                              if (e.target.checked) setDocUrl("");
+                              else setDocUrl(editingDocCurrentUrl);
+                            }}
+                          />
+                          Hapus file saat ini saja (tanpa mengubah isi kata-kata menu)
+                        </label>
+                      )}
                     </div>
                   )}
 
@@ -1372,7 +1430,10 @@ export function AdminDashboardClient({
                             ? ".exe,.msi,.zip,.dmg,.pkg,application/zip,application/octet-stream"
                             : "application/pdf"
                         }
-                        onChange={(e) => setDocFile(e.target.files?.[0] ?? null)}
+                        onChange={(e) => {
+                          setDocFile(e.target.files?.[0] ?? null);
+                          if (e.target.files?.[0]) setDocRemoveFile(false);
+                        }}
                         className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs"
                       />
                       {docFile && (
@@ -1471,7 +1532,8 @@ export function AdminDashboardClient({
                     {documents
                       .filter((d) => docFilterCat === "all" || d.category === docFilterCat)
                       .map((d) => {
-                      const isLocal = d.file_url.startsWith("/api/uploads/");
+                      const hasFile = Boolean(d.file_url && d.file_url.trim());
+                      const isLocal = hasFile && d.file_url.startsWith("/api/uploads/");
                       const isEditing = editingDocId === d.id;
                       return (
                         <div
@@ -1493,7 +1555,11 @@ export function AdminDashboardClient({
                               </span>
                               {d.year && <span className="font-mono">{d.year}</span>}
                               <span className="text-slate-400">{d.file_size}</span>
-                              {isLocal ? (
+                              {!hasFile ? (
+                                <span className="rounded bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
+                                  Belum Ada File
+                                </span>
+                              ) : isLocal ? (
                                 <span className="rounded bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
                                   File Lokal
                                 </span>
@@ -1511,32 +1577,51 @@ export function AdminDashboardClient({
                                 Nama unduhan: <span className="font-mono">{d.original_filename}</span>
                               </p>
                             )}
-                            <p className="mt-0.5 truncate text-[11px] font-mono text-slate-400">
-                              {d.file_url}
-                            </p>
+                            {hasFile ? (
+                              <p className="mt-0.5 truncate text-[11px] font-mono text-slate-400">
+                                {d.file_url}
+                              </p>
+                            ) : (
+                              <p className="mt-0.5 text-[11px] italic text-slate-400">
+                                Belum ada file — tidak tampil di halaman publik sampai file baru diunggah.
+                              </p>
+                            )}
                           </div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <button
                               type="button"
                               onClick={() => startEditDoc(d)}
                               className="inline-flex items-center gap-1 rounded-lg border border-navy-200 bg-navy-50/60 px-3 py-1.5 text-xs font-semibold text-navy-800 hover:bg-navy-100"
                             >
                               <Pencil className="h-3.5 w-3.5" />
-                              Edit / Ganti File
+                              {hasFile ? "Edit / Ganti File" : "Edit / Unggah File"}
                             </button>
-                            <a
-                              href={d.file_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-navy-700 hover:bg-slate-50"
-                            >
-                              Buka
-                            </a>
+                            {hasFile && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveDocFile(d)}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+                                  title="Hapus file saja tanpa menghapus judul & isi menu"
+                                >
+                                  <X className="h-3.5 w-3.5" />
+                                  Hapus File
+                                </button>
+                                <a
+                                  href={d.file_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-navy-700 hover:bg-slate-50"
+                                >
+                                  Buka
+                                </a>
+                              </>
+                            )}
                             <button
                               type="button"
                               onClick={() => handleDeleteDoc(d.id)}
                               className="rounded-lg p-2 text-red-600 hover:bg-red-50"
-                              title="Hapus"
+                              title="Hapus seluruh menu dokumen"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>

@@ -44,6 +44,7 @@ interface UpdateDocumentPayload {
   descEn: string;
   incomingUrl: string;
   uploadedFile: File | null;
+  removeFile?: boolean;
 }
 
 async function performDocumentUpdate(
@@ -61,6 +62,7 @@ async function performDocumentUpdate(
     descEn,
     incomingUrl,
     uploadedFile,
+    removeFile = false,
   } = payload;
 
   if (!Number.isInteger(id) || id <= 0) {
@@ -103,6 +105,11 @@ async function performDocumentUpdate(
       nextFileSize = formatUploadedFileSize(uploaded.sizeBytes, uploaded.ext);
       nextOriginalFilename = uploaded.originalFilename;
       shouldDeleteOldLocal = existing.file_url !== nextFileUrl;
+    } else if (removeFile) {
+      nextFileUrl = "";
+      nextFileSize = "Belum ada file";
+      nextOriginalFilename = null;
+      shouldDeleteOldLocal = Boolean(existing.file_url);
     } else if (incomingUrl && incomingUrl !== existing.file_url) {
       if (!isSafeUrl(incomingUrl)) {
         return NextResponse.json(
@@ -153,8 +160,8 @@ async function performDocumentUpdate(
 
   logAdminAction(
     admin.email,
-    "UPDATE_DOCUMENT",
-    `doc:${id} (${parsedCat.data}${uploadedFile ? ", file_replaced" : ""})`,
+    removeFile && !uploadedFile ? "REMOVE_DOCUMENT_FILE" : "UPDATE_DOCUMENT",
+    `doc:${id} (${parsedCat.data}${uploadedFile ? ", file_replaced" : removeFile ? ", file_removed" : ""})`,
     getClientIp(req)
   );
   return NextResponse.json({
@@ -218,6 +225,7 @@ export async function POST(req: NextRequest) {
           descEn: String(form.get("description_en") || "").trim(),
           incomingUrl: String(form.get("file_url") || "").trim(),
           uploadedFile: file instanceof File && file.size > 0 ? file : null,
+          removeFile: String(form.get("remove_file") || "") === "true",
         });
       }
 
@@ -259,7 +267,34 @@ export async function POST(req: NextRequest) {
       }
     } else {
       const raw = await req.json().catch(() => null);
-      category = String(raw?.category || "");
+    if (raw?.action === "remove-file") {
+      const id = Number(raw?.id);
+      if (!Number.isInteger(id) || id <= 0) {
+        return NextResponse.json({ error: "ID dokumen tidak valid." }, { status: 400 });
+      }
+      const db = getDb();
+      const existing = db
+        .prepare("SELECT id, category, file_url FROM documents WHERE id = ?")
+        .get(id) as { id: number; category: string; file_url: string } | undefined;
+      if (!existing) {
+        return NextResponse.json({ error: "Dokumen tidak ditemukan." }, { status: 404 });
+      }
+      db.prepare(
+        `UPDATE documents
+         SET file_url = '', file_size = 'Belum ada file', original_filename = NULL
+         WHERE id = ?`
+      ).run(id);
+      deleteLocalUploadIfExists(existing.file_url);
+      logAdminAction(
+        admin.email,
+        "REMOVE_DOCUMENT_FILE",
+        `doc:${id} (${existing.category})`,
+        getClientIp(req)
+      );
+      return NextResponse.json({ ok: true, id, file_url: "", file_size: "Belum ada file" });
+    }
+
+    category = String(raw?.category || "");
       year = raw?.year ? Number(raw.year) : null;
       titleId = String(raw?.title_id || "").trim();
       titleEn = String(raw?.title_en || "").trim();
@@ -348,6 +383,7 @@ export async function PUT(req: NextRequest) {
         descEn: String(form.get("description_en") || "").trim(),
         incomingUrl: String(form.get("file_url") || "").trim(),
         uploadedFile: file instanceof File && file.size > 0 ? file : null,
+        removeFile: String(form.get("remove_file") || "") === "true",
       });
     }
 
@@ -362,6 +398,7 @@ export async function PUT(req: NextRequest) {
       descEn: String(raw?.description_en || "").trim(),
       incomingUrl: String(raw?.file_url || "").trim(),
       uploadedFile: null,
+      removeFile: Boolean(raw?.remove_file),
     });
   } catch (err) {
     return NextResponse.json(

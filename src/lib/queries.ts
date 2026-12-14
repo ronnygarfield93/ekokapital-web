@@ -61,7 +61,7 @@ export function getPublishedDocuments(category?: DocumentCategory): DocumentItem
     return toPlainList<DocumentItem>(
       db
         .prepare(
-          `SELECT * FROM documents WHERE published = 1 AND category = ? ORDER BY ${orderBy}`
+          `SELECT * FROM documents WHERE published = 1 AND TRIM(file_url) != '' AND category = ? ORDER BY ${orderBy}`
         )
         .all(category)
     );
@@ -69,7 +69,7 @@ export function getPublishedDocuments(category?: DocumentCategory): DocumentItem
   return toPlainList<DocumentItem>(
     db
       .prepare(
-        "SELECT * FROM documents WHERE published = 1 ORDER BY category ASC, year DESC, id DESC"
+        "SELECT * FROM documents WHERE published = 1 AND TRIM(file_url) != '' ORDER BY category ASC, year DESC, id DESC"
       )
       .all()
   );
