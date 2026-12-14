@@ -1,11 +1,16 @@
 const isProd = process.env.NODE_ENV === "production";
+const parsedMaxInstallerMb = Number(process.env.MAX_INSTALLER_MB);
+const maxInstallerMb =
+  Number.isFinite(parsedMaxInstallerMb) && parsedMaxInstallerMb >= 1
+    ? Math.min(Math.floor(parsedMaxInstallerMb), 2048)
+    : 350;
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
   output: "standalone",
   experimental: {
-    proxyClientMaxBodySize: "160mb",
+    proxyClientMaxBodySize: `${maxInstallerMb + 20}mb`,
   },
   ...(isProd
     ? {}

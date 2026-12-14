@@ -175,7 +175,8 @@ export function slugify(text: string): string {
 export function verifyFileMagicBytes(
   buffer: Buffer,
   expectedKind: "pdf" | "image" | "installer",
-  originalName = ""
+  originalName = "",
+  tailBuffer?: Buffer
 ): { valid: boolean; ext: string; mime: string } {
   if (expectedKind === "pdf") {
     if (
@@ -243,11 +244,12 @@ export function verifyFileMagicBytes(
     // 2) Encrypted DMG ("encrcdsa")
     // 3) Compressed DMG (zlib, bzip2, XZ/LZMA) or raw GPT/APM/HFS+/APFS disk image with .dmg extension
     const lowerName = originalName.toLowerCase();
+    const tailSource = tailBuffer ?? buffer;
     const isUdifDmgExact =
-      buffer.length >= 512 &&
-      buffer.subarray(buffer.length - 512, buffer.length - 508).toString("ascii") === "koly";
+      tailSource.length >= 512 &&
+      tailSource.subarray(tailSource.length - 512, tailSource.length - 508).toString("ascii") === "koly";
     const tailSlice =
-      buffer.length >= 512 ? buffer.subarray(Math.max(0, buffer.length - 4096)) : null;
+      tailSource.length >= 512 ? tailSource.subarray(Math.max(0, tailSource.length - 4096)) : null;
     const isUdifDmgTail =
       lowerName.endsWith(".dmg") && tailSlice !== null && tailSlice.includes(Buffer.from("koly", "ascii"));
     const isEncryptedDmg =

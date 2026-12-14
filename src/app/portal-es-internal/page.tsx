@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getCurrentAdmin } from "@/lib/auth";
+import { getUploadLimits } from "@/lib/uploads";
 import { AdminDashboardClient } from "@/components/AdminDashboardClient";
 import { AdminLoginClient } from "@/components/AdminLoginClient";
 
@@ -18,5 +19,11 @@ export default async function InternalAdminPortalPage() {
   if (!admin) {
     return <AdminLoginClient />;
   }
-  return <AdminDashboardClient admin={admin} />;
+  const { maxPdfMb, maxImageMb, maxInstallerMb } = getUploadLimits();
+  return (
+    <AdminDashboardClient
+      admin={admin}
+      uploadLimits={{ maxPdfMb, maxImageMb, maxInstallerMb }}
+    />
+  );
 }

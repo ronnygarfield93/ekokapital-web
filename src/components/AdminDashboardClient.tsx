@@ -48,7 +48,19 @@ type TabKey =
   | "submissions"
   | "security";
 
-export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
+interface AdminUploadLimits {
+  maxPdfMb: number;
+  maxImageMb: number;
+  maxInstallerMb: number;
+}
+
+export function AdminDashboardClient({
+  admin,
+  uploadLimits = { maxPdfMb: 20, maxImageMb: 5, maxInstallerMb: 350 },
+}: {
+  admin: AdminUser;
+  uploadLimits?: AdminUploadLimits;
+}) {
   const router = useRouter();
   const [tab, setTab] = useState<TabKey>("overview");
   const [posts, setPosts] = useState<PostItem[]>([]);
@@ -237,7 +249,7 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
       const xhr = new XMLHttpRequest();
       xhr.open(method, url, true);
       xhr.withCredentials = true;
-      xhr.timeout = 5 * 60 * 1000; // 5 menit untuk file installer hingga 150MB
+      xhr.timeout = 15 * 60 * 1000; // 15 menit untuk file installer berukuran besar (hingga 350MB+)
 
       if (onProgress) {
         xhr.upload.onprogress = (evt) => {
@@ -297,7 +309,7 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
           status: 0,
           data: {},
           errorMessage:
-            "Waktu unggah habis (timeout > 5 menit). Periksa koneksi jaringan Anda lalu coba lagi.",
+            "Waktu unggah habis (timeout > 15 menit). Periksa koneksi jaringan Anda lalu coba lagi.",
         });
       };
 
@@ -356,12 +368,14 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
     e.preventDefault();
     setDocError(null);
 
-    const maxBytes = docCat === "etop_desktop" ? 150 * 1024 * 1024 : 20 * 1024 * 1024;
+    const maxMb =
+      docCat === "etop_desktop" ? uploadLimits.maxInstallerMb : uploadLimits.maxPdfMb;
+    const maxBytes = maxMb * 1024 * 1024;
     if (docFile && docFile.size > maxBytes) {
       const msg =
         docCat === "etop_desktop"
-          ? `Ukuran file terlalu besar (${(docFile.size / (1024 * 1024)).toFixed(1)} MB). Maksimal 150 MB untuk installer.`
-          : `Ukuran file PDF terlalu besar (${(docFile.size / (1024 * 1024)).toFixed(1)} MB). Maksimal 20 MB.`;
+          ? `Ukuran file terlalu besar (${(docFile.size / (1024 * 1024)).toFixed(1)} MB). Maksimal ${uploadLimits.maxInstallerMb} MB untuk installer.`
+          : `Ukuran file PDF terlalu besar (${(docFile.size / (1024 * 1024)).toFixed(1)} MB). Maksimal ${uploadLimits.maxPdfMb} MB.`;
       setDocError(msg);
       flash(msg, true);
       return;
@@ -515,6 +529,13 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
   const handleSaveNotice = async (e: React.FormEvent) => {
     e.preventDefault();
     setNoticeError(null);
+    const maxImgBytes = uploadLimits.maxImageMb * 1024 * 1024;
+    if (noticeImageFile && noticeImageFile.size > maxImgBytes) {
+      const msg = `Ukuran gambar terlalu besar (${(noticeImageFile.size / (1024 * 1024)).toFixed(1)} MB). Maksimal ${uploadLimits.maxImageMb} MB.`;
+      setNoticeError(msg);
+      flash(msg, true);
+      return;
+    }
     setNoticeSaving(true);
     try {
       const fd = new FormData();
@@ -911,7 +932,7 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
                       ✅ <strong>Zero WordPress / PHP Attack Surface:</strong> Tidak ada `/wp-admin`, `xmlrpc.php`, atau kebocoran user `/wp-json/wp/v2/users`.
                     </li>
                     <li className="rounded-xl bg-slate-50 p-3">
-                      ✅ <strong>Validasi Upload PDF Magic-Bytes:</strong> Hanya file PDF asli (`%PDF-`) maksimal 20MB yang diterima sistem.
+                      ✅ <strong>Validasi Upload PDF Magic-Bytes:</strong> Hanya file PDF asli (`%PDF-`) maksimal {uploadLimits.maxPdfMb}MB yang diterima sistem.
                     </li>
                     <li className="rounded-xl bg-slate-50 p-3">
                       ✅ <strong>HTTP Security Headers Aktif:</strong> CSP, HSTS, X-Frame-Options DENY, Nosniff, &amp; Same-Origin CSRF guard.
@@ -1222,11 +1243,11 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
                       <label className="mb-1 block text-xs font-semibold text-slate-600">
                         {docCat === "etop_desktop"
                           ? editingDocId !== null
-                            ? "Upload Ulang Installer Baru (.exe/.msi/.zip/.dmg/.pkg, Maks 150MB)"
-                            : "Unggah File Installer (.exe/.msi/.zip/.dmg/.pkg, Maks 150MB)"
+                            ? `Upload Ulang Installer Baru (.exe/.msi/.zip/.dmg/.pkg, Maks ${uploadLimits.maxInstallerMb}MB)`
+                            : `Unggah File Installer (.exe/.msi/.zip/.dmg/.pkg, Maks ${uploadLimits.maxInstallerMb}MB)`
                           : editingDocId !== null
-                            ? "Upload Ulang File PDF Baru (Opsional, Maks 20MB)"
-                            : "Unggah File PDF (Maks 20MB)"}
+                            ? `Upload Ulang File PDF Baru (Opsional, Maks ${uploadLimits.maxPdfMb}MB)`
+                            : `Unggah File PDF (Maks ${uploadLimits.maxPdfMb}MB)`}
                       </label>
                       <input
                         ref={docFileInputRef}
@@ -1585,7 +1606,7 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
 
                   <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                     <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                      Upload Gambar Banner (PNG / JPG / WebP, Maks 5MB — Opsional)
+                      Upload Gambar Banner (PNG / JPG / WebP, Maks {uploadLimits.maxImageMb}MB — Opsional)
                     </label>
                     <input
                       ref={noticeFileInputRef}
