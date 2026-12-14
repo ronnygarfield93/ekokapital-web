@@ -1,3 +1,5 @@
+import dns from "node:dns";
+import net from "node:net";
 import nodemailer from "nodemailer";
 import { COMPANY_INFO } from "./company-data";
 import type { SubmissionType } from "./types";
@@ -73,20 +75,37 @@ function getSmtpConfig() {
   };
 }
 
-function createTransporter(cfg: NonNullable<ReturnType<typeof getSmtpConfig>>) {
+async function createTransporter(cfg: NonNullable<ReturnType<typeof getSmtpConfig>>) {
+  let connectHost = cfg.host;
+  const servername = cfg.tlsServername || (net.isIP(cfg.host) ? undefined : cfg.host);
+
+  // Pre-resolve IPv4 via OS resolver (getent/nsswitch) to avoid Nodemailer c-ares dual-stack AAAA timeout,
+  // while keeping strict TLS SNI & certificate verification against the original hostname.
+  if (!net.isIP(cfg.host)) {
+    try {
+      const resolved = await dns.promises.lookup(cfg.host, { family: 4 });
+      if (resolved?.address) {
+        connectHost = resolved.address;
+      }
+    } catch {
+      // Fallback to original hostname if OS IPv4 lookup fails
+      connectHost = cfg.host;
+    }
+  }
+
   return nodemailer.createTransport({
-    host: cfg.host,
+    host: connectHost,
     port: cfg.port,
     secure: cfg.secure,
     ignoreTLS: cfg.ignoreTLS,
     requireTLS: cfg.requireTLS,
-    ...(cfg.tlsServername
-      ? { tls: { servername: cfg.tlsServername, rejectUnauthorized: true } }
+    ...(servername
+      ? { tls: { servername, rejectUnauthorized: true } }
       : {}),
     ...(cfg.auth ? { auth: cfg.auth } : {}),
-    connectionTimeout: 8000,
-    greetingTimeout: 8000,
-    socketTimeout: 10000,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
   });
 }
 
@@ -164,7 +183,7 @@ export async function sendSubmissionEmails(
     };
   }
 
-  const transporter = createTransporter(cfg);
+  const transporter = await createTransporter(cfg);
   const submittedAtWib = formatWibNow();
   const meta = getTypeMeta(payload.type);
 
