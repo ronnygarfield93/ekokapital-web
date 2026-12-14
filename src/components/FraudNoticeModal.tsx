@@ -8,6 +8,7 @@ import {
   ExternalLink,
   ShieldAlert,
   X,
+  ZoomIn,
 } from "lucide-react";
 import type { Lang, NoticeItem } from "@/lib/types";
 import { dictionary, pickLang } from "@/lib/i18n";
@@ -18,6 +19,7 @@ interface FraudNoticeModalProps {
 }
 
 const SESSION_DISMISS_KEY = "ek_notice_dismissed_v1";
+const AUTO_SLIDE_INTERVAL_MS = 5000;
 
 export function FraudNoticeModal({ notices, lang }: FraudNoticeModalProps) {
   const activeNotices = notices.filter((n) => n.active === 1);
@@ -26,6 +28,8 @@ export function FraudNoticeModal({ notices, lang }: FraudNoticeModalProps) {
   const [open, setOpen] = useState(false);
   const [modalList, setModalList] = useState<NoticeItem[]>(autoModalNotices);
   const [activeIdx, setActiveIdx] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const [zoomedImage, setZoomedImage] = useState<{ src: string; alt: string } | null>(null);
 
   useEffect(() => {
     if (autoModalNotices.length === 0) return;
@@ -42,6 +46,38 @@ export function FraudNoticeModal({ notices, lang }: FraudNoticeModalProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoModalNotices.length]);
 
+  const activeItems = modalList.length > 0 ? modalList : activeNotices;
+  const slideCount = activeItems.length;
+
+  // Auto-slide every 5s when there are multiple banners (pauses on hover or while image lightbox is open)
+  useEffect(() => {
+    if (!open || slideCount <= 1 || isPaused || zoomedImage) return;
+    const timer = setInterval(() => {
+      setActiveIdx((prev) => (prev + 1) % slideCount);
+    }, AUTO_SLIDE_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [open, slideCount, isPaused, zoomedImage, activeIdx]);
+
+  // Escape key closes zoomed image first, then closes modal
+  useEffect(() => {
+    if (!open && !zoomedImage) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (zoomedImage) {
+        setZoomedImage(null);
+      } else if (open) {
+        setOpen(false);
+        try {
+          sessionStorage.setItem(SESSION_DISMISS_KEY, "1");
+        } catch {
+          // Ignore
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, zoomedImage]);
+
   if (activeNotices.length === 0) return null;
 
   const t = dictionary[lang];
@@ -49,10 +85,12 @@ export function FraudNoticeModal({ notices, lang }: FraudNoticeModalProps) {
   const openDetails = (startIndex = 0) => {
     setModalList(activeNotices);
     setActiveIdx(Math.min(startIndex, Math.max(0, activeNotices.length - 1)));
+    setZoomedImage(null);
     setOpen(true);
   };
 
   const dismiss = () => {
+    setZoomedImage(null);
     setOpen(false);
     try {
       sessionStorage.setItem(SESSION_DISMISS_KEY, "1");
@@ -61,7 +99,6 @@ export function FraudNoticeModal({ notices, lang }: FraudNoticeModalProps) {
     }
   };
 
-  const activeItems = modalList.length > 0 ? modalList : activeNotices;
   const safeIdx = Math.min(activeIdx, activeItems.length - 1);
   const currentNotice = activeItems[safeIdx] ?? activeNotices[0];
   const currentTitle = pickLang(lang, currentNotice.title_id, currentNotice.title_en);
@@ -71,6 +108,14 @@ export function FraudNoticeModal({ notices, lang }: FraudNoticeModalProps) {
     currentNotice.cta_label_id,
     currentNotice.cta_label_en
   );
+
+  const goPrev = () => {
+    setActiveIdx((prev) => (prev === 0 ? activeItems.length - 1 : prev - 1));
+  };
+
+  const goNext = () => {
+    setActiveIdx((prev) => (prev + 1) % activeItems.length);
+  };
 
   const renderTickerSet = (prefix: string, ariaHidden?: boolean) => (
     <div
@@ -131,7 +176,7 @@ export function FraudNoticeModal({ notices, lang }: FraudNoticeModalProps) {
         </div>
       </div>
 
-      {/* Single clean modal (shown once per session) with slide navigation if multiple active */}
+      {/* Single clean modal (shown once per session) with auto-slide & manual Prev/Next navigation */}
       {open && currentNotice && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/70 p-4 backdrop-blur-sm"
@@ -139,7 +184,11 @@ export function FraudNoticeModal({ notices, lang }: FraudNoticeModalProps) {
           aria-modal="true"
           aria-labelledby="fraud-notice-title"
         >
-          <div className="relative flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+          <div
+            onMouseEnter={() => setIsPaused(true)}
+            onMouseLeave={() => setIsPaused(false)}
+            className="relative flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+          >
             <div className="flex shrink-0 items-center justify-between bg-navy-900 px-6 py-4 text-white">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-400">
@@ -178,15 +227,36 @@ export function FraudNoticeModal({ notices, lang }: FraudNoticeModalProps) {
               </button>
             </div>
 
-            <div className="space-y-4 overflow-y-auto px-6 py-5 text-sm leading-relaxed text-slate-700">
+            <div
+              data-lenis-prevent
+              className="space-y-4 overflow-y-auto px-6 py-5 text-sm leading-relaxed text-slate-700"
+            >
               {currentNotice.image_url && (
-                <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setZoomedImage({
+                      src: currentNotice.image_url!,
+                      alt: currentTitle,
+                    })
+                  }
+                  aria-label={
+                    lang === "en"
+                      ? `Zoom image: ${currentTitle}`
+                      : `Perbesar gambar: ${currentTitle}`
+                  }
+                  className="group relative block w-full cursor-zoom-in overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-left focus:outline-none focus:ring-2 focus:ring-navy-500"
+                >
                   <img
                     src={currentNotice.image_url}
                     alt={currentTitle}
-                    className="max-h-72 w-full object-contain"
+                    className="max-h-72 w-full object-contain transition duration-300 group-hover:scale-[1.02]"
                   />
-                </div>
+                  <span className="pointer-events-none absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full bg-navy-950/75 px-3 py-1 text-[11px] font-semibold text-white shadow backdrop-blur-sm transition group-hover:bg-navy-900">
+                    <ZoomIn className="h-3.5 w-3.5 text-gold-300" />
+                    {lang === "en" ? "Click to enlarge" : "Klik untuk memperbesar"}
+                  </span>
+                </button>
               )}
 
               <p className="whitespace-pre-line">{currentBody}</p>
@@ -216,24 +286,37 @@ export function FraudNoticeModal({ notices, lang }: FraudNoticeModalProps) {
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50 px-6 py-4">
               {activeItems.length > 1 ? (
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={() =>
-                      setActiveIdx((prev) =>
-                        prev === 0 ? activeItems.length - 1 : prev - 1
-                      )
-                    }
+                    onClick={goPrev}
                     className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-navy-800 transition hover:bg-slate-100"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
                     {lang === "en" ? "Prev" : "Sebelumnya"}
                   </button>
+
+                  <div className="flex items-center gap-1.5 px-1" role="tablist" aria-label="Slide banner">
+                    {activeItems.map((item, idx) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={idx === safeIdx}
+                        aria-label={`${lang === "en" ? "Slide" : "Banner"} ${idx + 1}`}
+                        onClick={() => setActiveIdx(idx)}
+                        className={`h-2 rounded-full transition-all ${
+                          idx === safeIdx
+                            ? "w-5 bg-navy-800"
+                            : "w-2 bg-slate-300 hover:bg-slate-400"
+                        }`}
+                      />
+                    ))}
+                  </div>
+
                   <button
                     type="button"
-                    onClick={() =>
-                      setActiveIdx((prev) => (prev + 1) % activeItems.length)
-                    }
+                    onClick={goNext}
                     className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-navy-800 transition hover:bg-slate-100"
                   >
                     {lang === "en" ? "Next" : "Berikutnya"}
@@ -266,6 +349,39 @@ export function FraudNoticeModal({ notices, lang }: FraudNoticeModalProps) {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Full-screen lightbox overlay when clicking the banner image */}
+      {zoomedImage && (
+        <div
+          data-lenis-prevent
+          onClick={() => setZoomedImage(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={zoomedImage.alt}
+          className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
+        >
+          <button
+            type="button"
+            onClick={() => setZoomedImage(null)}
+            aria-label={t.common.close}
+            className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/25"
+          >
+            <X className="h-4 w-4" />
+            {lang === "en" ? "Close" : "Tutup"}
+          </button>
+
+          <img
+            src={zoomedImage.src}
+            alt={zoomedImage.alt}
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[85vh] max-w-[94vw] rounded-xl object-contain shadow-2xl"
+          />
+
+          <p className="mt-3 max-w-2xl text-center text-xs font-medium text-slate-200">
+            {zoomedImage.alt}
+          </p>
         </div>
       )}
     </>

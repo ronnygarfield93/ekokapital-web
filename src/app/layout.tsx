@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { Plus_Jakarta_Sans, Playfair_Display } from "next/font/google";
+import { DM_Sans, Outfit } from "next/font/google";
 import "./globals.css";
 
-const jakarta = Plus_Jakarta_Sans({
+const dmSans = DM_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-jakarta",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-dm-sans",
   display: "swap",
 });
 
-const playfair = Playfair_Display({
+const outfit = Outfit({
   subsets: ["latin"],
-  weight: ["600", "700"],
-  variable: "--font-playfair",
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-outfit",
   display: "swap",
 });
 
@@ -43,7 +43,7 @@ export default async function RootLayout({
   // Opt root layout into dynamic rendering so Next.js injects the per-request CSP nonce
   await headers();
   return (
-    <html lang="id" className={`${jakarta.variable} ${playfair.variable}`}>
+    <html lang="id" className={`${dmSans.variable} ${outfit.variable}`}>
       <body className="font-sans antialiased">{children}</body>
     </html>
   );

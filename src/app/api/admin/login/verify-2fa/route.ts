@@ -29,6 +29,33 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid origin." }, { status: 403 });
   }
 
+  // VAPT-NEW-03: Per-IP rate limit to prevent challenge probing from a single IP
+  const ip = getClientIp(req);
+  const ipKey = `otp_ip:${ip}`;
+  const ipLimit = checkPersistentRateLimit(
+    ipKey,
+    RATE_LIMITS.adminLoginIp.maxRequests,
+    RATE_LIMITS.adminLoginIp.windowMs
+  );
+  if (!ipLimit.allowed) {
+    return NextResponse.json(
+      {
+        error: `Terlalu banyak percobaan verifikasi dari jaringan ini. Coba lagi dalam ${Math.ceil(
+          ipLimit.retryAfterSec / 60
+        )} menit.`,
+        retryAfterSec: ipLimit.retryAfterSec,
+      },
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(ipLimit.retryAfterSec),
+          "X-RateLimit-Limit": String(RATE_LIMITS.adminLoginIp.maxRequests),
+          "X-RateLimit-Remaining": "0",
+        },
+      }
+    );
+  }
+
   const userId = await get2faChallengeUserId();
   if (!userId) {
     return NextResponse.json(
@@ -103,7 +130,6 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const ip = getClientIp(req);
   const ua = req.headers.get("user-agent") || "";
   const remainingNote =
     otpLimit.remaining > 0
@@ -129,6 +155,7 @@ export async function POST(req: NextRequest) {
     ).run(recovery.remainingHashesJson, row.id);
 
     clearPersistentRateLimit(otpKey);
+    clearPersistentRateLimit(ipKey);
     const user = await issueAdminSessionForUser(
       row.id,
       ip,
@@ -179,6 +206,7 @@ export async function POST(req: NextRequest) {
   );
 
   clearPersistentRateLimit(otpKey);
+  clearPersistentRateLimit(ipKey);
   const user = await issueAdminSessionForUser(
     row.id,
     ip,

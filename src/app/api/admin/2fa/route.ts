@@ -99,8 +99,21 @@ export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   const data = parsed.data;
 
-  // Step 1: Generate pending secret & QR code
+  // Step 1: Generate pending secret & QR code (VAPT-NEW-05: rate-limited 10/5m per admin)
   if (data.action === "setup") {
+    const setupKey = `admin_2fa_setup:${admin.id}`;
+    const setupLimit = checkPersistentRateLimit(setupKey, 10, 5 * 60 * 1000);
+    if (!setupLimit.allowed) {
+      return NextResponse.json(
+        {
+          error: `Terlalu banyak permintaan pembuatan QR Code 2FA. Coba lagi dalam ${Math.ceil(
+            setupLimit.retryAfterSec / 60
+          )} menit.`,
+        },
+        { status: 429, headers: { "Retry-After": String(setupLimit.retryAfterSec) } }
+      );
+    }
+
     const secret = generateTotpSecret();
     const encPending = encryptTotpSecret(secret);
     db.prepare(

@@ -4,6 +4,7 @@ import { getActiveNotices } from "@/lib/queries";
 import { SiteHeader } from "./SiteHeader";
 import { SiteFooter } from "./SiteFooter";
 import { FraudNoticeModal } from "./FraudNoticeModal";
+import { SmoothScrollProvider } from "./SmoothScrollProvider";
 
 export async function PublicShell({ children }: { children: ReactNode }) {
   const lang = await getServerLang();
@@ -11,6 +12,7 @@ export async function PublicShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="bg-eko-surface flex min-h-screen flex-col">
+      <SmoothScrollProvider />
       <FraudNoticeModal notices={notices} lang={lang} />
       <SiteHeader lang={lang} />
       <main className="flex-1">{children}</main>

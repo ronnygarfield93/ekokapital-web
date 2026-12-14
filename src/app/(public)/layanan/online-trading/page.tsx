@@ -3,7 +3,6 @@ import {
   Apple,
   CheckCircle2,
   Download,
-  ExternalLink,
   FileText,
   Laptop,
   Monitor,
@@ -131,30 +130,63 @@ export default async function OnlineTradingPage() {
                 href={COMPANY_INFO.playStoreUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-eko-gold-gradient eko-btn-shine flex items-center justify-between rounded-xl px-5 py-4 text-sm font-bold text-navy-950"
+                aria-label="Get it on Google Play"
+                className="eko-btn-shine group flex items-center gap-3.5 rounded-xl border border-white/25 bg-black/90 px-4 py-3 text-white shadow-lg transition hover:-translate-y-0.5 hover:border-gold-400 hover:bg-black"
               >
-                <div>
-                  <span className="block text-[10px] uppercase tracking-wider opacity-80">
+                <svg
+                  viewBox="0 0 24 24"
+                  className="h-8 w-8 shrink-0"
+                  aria-hidden="true"
+                >
+                  <path
+                    fill="#4285F4"
+                    d="M3.61 1.814L13.793 12 3.61 22.186a1.52 1.52 0 0 1-.46-1.106V2.92c0-.43.175-.82.46-1.106z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M17.27 8.523L13.793 12 3.61 1.814c.385-.38.983-.48 1.503-.183l12.157 6.892z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M20.365 10.278c1.047.594 1.047 2.85 0 3.444l-3.095 1.755L13.793 12l3.477-3.477 3.095 1.755z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M13.793 12l3.477 3.477-12.157 6.892c-.52.297-1.118.197-1.503-.183L13.793 12z"
+                  />
+                </svg>
+                <div className="min-w-0 leading-tight">
+                  <span className="block text-[10px] font-medium uppercase tracking-wider text-slate-300">
                     Get it on
                   </span>
-                  <span>Google Play</span>
+                  <span className="block text-base font-semibold tracking-tight text-white">
+                    Google Play
+                  </span>
                 </div>
-                <ExternalLink className="h-4 w-4" />
               </a>
 
               <a
                 href={COMPANY_INFO.appStoreUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="eko-btn-shine flex items-center justify-between rounded-xl border border-white/20 bg-white/10 px-5 py-4 text-sm font-bold text-white hover:bg-white/15"
+                aria-label="Download on the App Store"
+                className="eko-btn-shine group flex items-center gap-3.5 rounded-xl border border-white/25 bg-black/90 px-4 py-3 text-white shadow-lg transition hover:-translate-y-0.5 hover:border-gold-400 hover:bg-black"
               >
-                <div>
-                  <span className="block text-[10px] uppercase tracking-wider text-navy-200">
-                    Download on
+                <svg
+                  viewBox="0 0 24 24"
+                  className="h-8 w-8 shrink-0 fill-white"
+                  aria-hidden="true"
+                >
+                  <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.67-.81 1.12-1.94 1-3.07-.96.04-2.13.64-2.82 1.45-.61.71-1.15 1.86-1.01 2.96 1.08.08 2.17-.54 2.83-1.34" />
+                </svg>
+                <div className="min-w-0 leading-tight">
+                  <span className="block text-[10px] font-medium tracking-wide text-slate-300">
+                    Download on the
                   </span>
-                  <span>App Store</span>
+                  <span className="block text-base font-semibold tracking-tight text-white">
+                    App Store
+                  </span>
                 </div>
-                <ExternalLink className="h-4 w-4 text-gold-300" />
               </a>
             </div>
 

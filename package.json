@@ -13,6 +13,7 @@
     "reset-2fa": "node scripts/reset-2fa.mjs"
   },
   "dependencies": {
+    "lenis": "^1.3.30",
     "lucide-react": "^0.511.0",
     "next": "^16.4.6",
     "nodemailer": "^10.6.1",

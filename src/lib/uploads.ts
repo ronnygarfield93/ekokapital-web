@@ -224,7 +224,7 @@ export function getChunkTempPath(uploadId: string): string | null {
   return target;
 }
 
-export function pruneStaleChunkUploads(maxAgeMs = 2 * 60 * 60 * 1000): void {
+export function pruneStaleChunkUploads(maxAgeMs = 30 * 60 * 1000): void {
   const uploadsDir = getUploadsDir();
   const cutoff = Date.now() - maxAgeMs;
   try {
@@ -242,6 +242,17 @@ export function pruneStaleChunkUploads(maxAgeMs = 2 * 60 * 60 * 1000): void {
     }
   } catch {
     // Ignore readdir errors
+  }
+}
+
+export function countActiveChunkUploads(): number {
+  const uploadsDir = getUploadsDir();
+  try {
+    return fs
+      .readdirSync(uploadsDir)
+      .filter((entry) => entry.startsWith(".chunk-")).length;
+  } catch {
+    return 0;
   }
 }
 

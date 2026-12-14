@@ -63,20 +63,13 @@ export async function GET(
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Batas Unduhan Tercapai — PT Ekokapital Sekuritas</title>
-  <style>
-    body{font-family:system-ui,-apple-system,sans-serif;background:#f1f5fb;color:#0f172a;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;padding:16px}
-    .card{max-width:460px;background:#fff;border:1px solid #cbd5e1;border-radius:16px;padding:28px;box-shadow:0 12px 30px rgba(15,23,42,.08);text-align:center}
-    h1{font-size:18px;margin:0 0 10px;color:#122952}
-    p{font-size:14px;line-height:1.6;color:#475569;margin:0 0 20px}
-    a{display:inline-block;background:#122952;color:#fff;text-decoration:none;padding:10px 18px;border-radius:10px;font-size:13px;font-weight:600}
-  </style>
 </head>
 <body>
-  <div class="card">
+  <main>
     <h1>Batas Unduhan Tercapai (429)</h1>
     <p>${errorMsg}</p>
-    <a href="javascript:history.back()">Kembali</a>
-  </div>
+    <p><a href="/">Kembali ke Beranda</a></p>
+  </main>
 </body>
 </html>`;
       return new NextResponse(html, {
@@ -84,6 +77,7 @@ export async function GET(
         headers: {
           ...rateHeaders,
           "Content-Type": "text/html; charset=utf-8",
+          "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
         },
       });
     }

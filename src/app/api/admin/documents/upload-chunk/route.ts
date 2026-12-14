@@ -5,6 +5,7 @@ import { getCurrentAdmin, isPasswordChangeRequired } from "@/lib/auth";
 import { getDb, logAdminAction } from "@/lib/db";
 import { getClientIp, verifySameOrigin } from "@/lib/security";
 import {
+  countActiveChunkUploads,
   finalizeChunkedUpload,
   getChunkTempPath,
   getUploadLimits,
@@ -13,6 +14,7 @@ import {
 } from "@/lib/uploads";
 
 const MAX_CHUNK_BYTES = 6 * 1024 * 1024; // 6 MB safety ceiling for 5 MB chunks
+const MAX_CONCURRENT_CHUNK_UPLOADS = 5;
 
 const categoryEnum = z.enum([
   "financial_report",
@@ -63,6 +65,15 @@ function safeUnlink(targetPath: string | null): void {
   } catch {
     // Ignore cleanup errors
   }
+}
+
+// VAPT-NEW-05: Return 401 for unauthenticated GET instead of leaking 405 Method Not Allowed
+export async function GET() {
+  const admin = await getCurrentAdmin();
+  if (!admin) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  return NextResponse.json({ error: "Method not allowed" }, { status: 405 });
 }
 
 export async function POST(req: NextRequest) {
@@ -211,6 +222,13 @@ export async function POST(req: NextRequest) {
   const limits = getUploadLimits();
   const maxBytes = kind === "installer" ? limits.maxInstallerBytes : limits.maxPdfBytes;
   const maxMb = kind === "installer" ? limits.maxInstallerMb : limits.maxPdfMb;
+  const maxAllowedChunks = Math.ceil(maxBytes / (4 * 1024 * 1024)) + 4;
+  if (total > maxAllowedChunks) {
+    return NextResponse.json(
+      { error: "Jumlah bagian unggahan melebihi batas yang diizinkan." },
+      { status: 400 }
+    );
+  }
 
   let chunkBuf: Buffer;
   try {
@@ -232,6 +250,15 @@ export async function POST(req: NextRequest) {
   try {
     if (index === 0) {
       pruneStaleChunkUploads();
+      if (!fs.existsSync(tmpPath) && countActiveChunkUploads() >= MAX_CONCURRENT_CHUNK_UPLOADS) {
+        return NextResponse.json(
+          {
+            error:
+              "Terlalu banyak proses unggahan bersamaan. Tunggu beberapa saat atau selesaikan unggahan sebelumnya.",
+          },
+          { status: 429 }
+        );
+      }
       if (chunkBuf.length > maxBytes) {
         return NextResponse.json(
           { error: `Ukuran file melebihi batas maksimal ${maxMb} MB.` },
@@ -285,6 +312,12 @@ export async function DELETE(req: NextRequest) {
   const admin = await getCurrentAdmin();
   if (!admin) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (isPasswordChangeRequired(admin)) {
+    return NextResponse.json(
+      { error: "Wajib mengganti kata sandi awal di tab Keamanan & Audit Log terlebih dahulu." },
+      { status: 403 }
+    );
   }
   const uploadId = req.nextUrl.searchParams.get("uploadId") || "";
   const tmpPath = getChunkTempPath(uploadId);
