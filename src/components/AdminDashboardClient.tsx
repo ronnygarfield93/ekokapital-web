@@ -78,6 +78,8 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
   const [editingDocId, setEditingDocId] = useState<number | null>(null);
   const [editingDocCurrentUrl, setEditingDocCurrentUrl] = useState("");
   const [docSaving, setDocSaving] = useState(false);
+  const [docUploadProgress, setDocUploadProgress] = useState<string | null>(null);
+  const [docError, setDocError] = useState<string | null>(null);
   const [docFilterCat, setDocFilterCat] = useState<"all" | DocumentCategory>("all");
   const [docCat, setDocCat] = useState<DocumentCategory>("financial_report");
   const [docYear, setDocYear] = useState(String(new Date().getFullYear()));
@@ -103,6 +105,7 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
   const [noticeRemoveImage, setNoticeRemoveImage] = useState(false);
   const [noticeImageFile, setNoticeImageFile] = useState<File | null>(null);
   const [noticeSaving, setNoticeSaving] = useState(false);
+  const [noticeError, setNoticeError] = useState<string | null>(null);
   const [noticeType, setNoticeType] = useState<"fraud_alert" | "announcement">(
     "fraud_alert"
   );
@@ -224,6 +227,92 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
     loadAll();
   };
 
+  const uploadFormDataWithProgress = (
+    url: string,
+    method: "POST" | "PUT",
+    formData: FormData,
+    onProgress?: (loaded: number, total: number) => void
+  ): Promise<{ ok: boolean; status: number; data: Record<string, unknown>; errorMessage?: string }> =>
+    new Promise((resolve) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open(method, url, true);
+      xhr.withCredentials = true;
+      xhr.timeout = 5 * 60 * 1000; // 5 menit untuk file installer hingga 150MB
+
+      if (onProgress) {
+        xhr.upload.onprogress = (evt) => {
+          if (evt.lengthComputable) {
+            onProgress(evt.loaded, evt.total);
+          }
+        };
+      }
+
+      xhr.onload = () => {
+        let parsed: Record<string, unknown> = {};
+        try {
+          parsed = xhr.responseText ? JSON.parse(xhr.responseText) : {};
+        } catch {
+          parsed = {};
+        }
+        const ok = xhr.status >= 200 && xhr.status < 300;
+        if (ok) {
+          resolve({ ok: true, status: xhr.status, data: parsed });
+          return;
+        }
+        const apiError = typeof parsed.error === "string" ? parsed.error : null;
+        let fallback = `Gagal memproses permintaan (HTTP ${xhr.status}).`;
+        if (xhr.status === 413) {
+          fallback =
+            "Ukuran file melebihi batas upload server/hosting (HTTP 413). Pastikan ukuran file sesuai batas server.";
+        } else if (xhr.status === 401) {
+          fallback =
+            "Sesi login admin telah berakhir (HTTP 401). Silakan refresh halaman dan masuk kembali.";
+        } else if (xhr.status === 403) {
+          fallback =
+            "Akses unggah ditolak oleh server atau firewall (HTTP 403). Coba refresh halaman lalu ulangi.";
+        } else if (xhr.status >= 500) {
+          fallback = `Server mengalami kendala saat memproses file (HTTP ${xhr.status}). Coba ulangi beberapa saat lagi.`;
+        }
+        resolve({
+          ok: false,
+          status: xhr.status,
+          data: parsed,
+          errorMessage: apiError || fallback,
+        });
+      };
+
+      xhr.onerror = () => {
+        resolve({
+          ok: false,
+          status: 0,
+          data: {},
+          errorMessage:
+            "Gagal terhubung ke server saat mengunggah file. Pastikan server aktif dan koneksi internet stabil, lalu coba lagi.",
+        });
+      };
+
+      xhr.ontimeout = () => {
+        resolve({
+          ok: false,
+          status: 0,
+          data: {},
+          errorMessage:
+            "Waktu unggah habis (timeout > 5 menit). Periksa koneksi jaringan Anda lalu coba lagi.",
+        });
+      };
+
+      xhr.onabort = () => {
+        resolve({
+          ok: false,
+          status: 0,
+          data: {},
+          errorMessage: "Proses unggah dibatalkan.",
+        });
+      };
+
+      xhr.send(formData);
+    });
+
   const resetDocForm = () => {
     setEditingDocId(null);
     setEditingDocCurrentUrl("");
@@ -235,6 +324,8 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
     setDocDescEn("");
     setDocUrl("");
     setDocFile(null);
+    setDocError(null);
+    setDocUploadProgress(null);
     if (docFileInputRef.current) {
       docFileInputRef.current.value = "";
     }
@@ -251,6 +342,8 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
     setDocDescEn(doc.description_en || "");
     setDocUrl(doc.file_url);
     setDocFile(null);
+    setDocError(null);
+    setDocUploadProgress(null);
     if (docFileInputRef.current) {
       docFileInputRef.current.value = "";
     }
@@ -261,10 +354,26 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
 
   const handleSaveDoc = async (e: React.FormEvent) => {
     e.preventDefault();
+    setDocError(null);
+
+    const maxBytes = docCat === "etop_desktop" ? 150 * 1024 * 1024 : 20 * 1024 * 1024;
+    if (docFile && docFile.size > maxBytes) {
+      const msg =
+        docCat === "etop_desktop"
+          ? `Ukuran file terlalu besar (${(docFile.size / (1024 * 1024)).toFixed(1)} MB). Maksimal 150 MB untuk installer.`
+          : `Ukuran file PDF terlalu besar (${(docFile.size / (1024 * 1024)).toFixed(1)} MB). Maksimal 20 MB.`;
+      setDocError(msg);
+      flash(msg, true);
+      return;
+    }
+
     setDocSaving(true);
+    setDocUploadProgress(docFile ? "Menyiapkan unggahan file..." : "Menyimpan perubahan...");
     try {
       const fd = new FormData();
-      if (editingDocId !== null) {
+      const isEdit = editingDocId !== null;
+      if (isEdit) {
+        fd.append("_method", "PUT");
         fd.append("id", String(editingDocId));
       }
       fd.append("category", docCat);
@@ -279,24 +388,49 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
         fd.append("file_url", docUrl.trim());
       }
 
-      const isEdit = editingDocId !== null;
-      const res = await fetch("/api/admin/documents", {
-        method: isEdit ? "PUT" : "POST",
-        body: fd,
-      });
-      const j = await res.json();
-      if (!res.ok) return flash(j.error || "Gagal menyimpan dokumen.", true);
+      // Gunakan POST (dengan _method=PUT saat edit) agar kompatibel penuh dengan WAF/LiteSpeed cPanel
+      const result = await uploadFormDataWithProgress(
+        "/api/admin/documents",
+        "POST",
+        fd,
+        docFile
+          ? (loaded, total) => {
+              const pct = Math.min(100, Math.round((loaded / total) * 100));
+              const loadedMb = (loaded / (1024 * 1024)).toFixed(1);
+              const totalMb = (total / (1024 * 1024)).toFixed(1);
+              setDocUploadProgress(
+                pct >= 100
+                  ? `File terkirim (${totalMb} MB), memvalidasi & menyimpan di server...`
+                  : `Mengunggah file... ${pct}% (${loadedMb} / ${totalMb} MB)`
+              );
+            }
+          : undefined
+      );
+
+      if (!result.ok) {
+        const msg = result.errorMessage || "Gagal menyimpan dokumen.";
+        setDocError(msg);
+        flash(msg, true);
+        return;
+      }
+
+      const hadFile = Boolean(docFile);
       resetDocForm();
       flash(
         isEdit
-          ? docFile
+          ? hadFile
             ? "Data & file baru berhasil diperbarui!"
             : "Perubahan dokumen/aplikasi berhasil disimpan!"
           : "Dokumen/aplikasi berhasil ditambahkan!"
       );
       loadAll();
+    } catch {
+      const msg = "Terjadi kesalahan tidak terduga saat menyimpan dokumen.";
+      setDocError(msg);
+      flash(msg, true);
     } finally {
       setDocSaving(false);
+      setDocUploadProgress(null);
     }
   };
 
@@ -345,6 +479,7 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
     setNoticeCurrentImageUrl(null);
     setNoticeRemoveImage(false);
     setNoticeImageFile(null);
+    setNoticeError(null);
     setNoticeType("fraud_alert");
     setNoticeTitleId("");
     setNoticeTitleEn("");
@@ -362,6 +497,7 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
     setNoticeCurrentImageUrl(n.image_url ?? null);
     setNoticeRemoveImage(false);
     setNoticeImageFile(null);
+    setNoticeError(null);
     setNoticeType(n.type);
     setNoticeTitleId(n.title_id);
     setNoticeTitleEn(n.title_en);
@@ -378,6 +514,7 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
 
   const handleSaveNotice = async (e: React.FormEvent) => {
     e.preventDefault();
+    setNoticeError(null);
     setNoticeSaving(true);
     try {
       const fd = new FormData();
@@ -400,12 +537,17 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
       }
 
       const isEdit = editingNoticeId !== null;
-      const res = await fetch("/api/admin/notices", {
-        method: isEdit ? "PUT" : "POST",
-        body: fd,
-      });
-      const j = await res.json();
-      if (!res.ok) return flash(j.error || "Gagal menyimpan pengumuman.", true);
+      const result = await uploadFormDataWithProgress(
+        "/api/admin/notices",
+        isEdit ? "PUT" : "POST",
+        fd
+      );
+      if (!result.ok) {
+        const msg = result.errorMessage || "Gagal menyimpan pengumuman.";
+        setNoticeError(msg);
+        flash(msg, true);
+        return;
+      }
       resetNoticeForm();
       flash(
         isEdit
@@ -413,6 +555,10 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
           : "Pengumuman / Banner baru berhasil diaktifkan!"
       );
       loadAll();
+    } catch {
+      const msg = "Terjadi kesalahan saat menyimpan pengumuman.";
+      setNoticeError(msg);
+      flash(msg, true);
     } finally {
       setNoticeSaving(false);
     }
@@ -1117,6 +1263,18 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
                     </div>
                   </div>
 
+                  {docError && (
+                    <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">
+                      {docError}
+                    </div>
+                  )}
+
+                  {docUploadProgress && (
+                    <div className="rounded-xl border border-navy-200 bg-navy-50 px-4 py-3 text-xs font-semibold text-navy-800">
+                      {docUploadProgress}
+                    </div>
+                  )}
+
                   <div className="flex flex-wrap items-center gap-3">
                     <button
                       type="submit"
@@ -1124,7 +1282,7 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
                       className="rounded-xl bg-navy-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-navy-700 disabled:opacity-60"
                     >
                       {docSaving
-                        ? "Menyimpan..."
+                        ? docUploadProgress || "Menyimpan..."
                         : editingDocId !== null
                           ? "Simpan Perubahan Dokumen"
                           : "Simpan Dokumen"}
@@ -1470,6 +1628,12 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
                       </p>
                     )}
                   </div>
+
+                  {noticeError && (
+                    <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">
+                      {noticeError}
+                    </div>
+                  )}
 
                   <div className="flex flex-wrap items-center gap-3">
                     <button

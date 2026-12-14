@@ -1,0 +1,8 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/ekokapit/ekokapital-website
+    - /bin/mkdir -p "$DEPLOYPATH" "$DEPLOYPATH/data" "$DEPLOYPATH/uploads" "$DEPLOYPATH/tmp"
+    - 'if [ "$(pwd -P)" != "$(cd "$DEPLOYPATH" && pwd -P)" ]; then /bin/cp -f server.js next.config.mjs package.json package-lock.json postcss.config.mjs tailwind.config.ts tsconfig.json "$DEPLOYPATH/" && /bin/rm -rf "$DEPLOYPATH/src" "$DEPLOYPATH/public" "$DEPLOYPATH/scripts" && /bin/cp -R src public scripts "$DEPLOYPATH/"; fi'
+    - 'ACTIVATE=$(ls -1 /home/ekokapit/nodevenv/ekokapital-website/*/bin/activate 2>/dev/null | tail -n 1); if [ -n "$ACTIVATE" ]; then . "$ACTIVATE" && cd "$DEPLOYPATH" && npm install --omit=dev --no-audit --no-fund; fi'
+    - /bin/touch "$DEPLOYPATH/tmp/restart.txt"

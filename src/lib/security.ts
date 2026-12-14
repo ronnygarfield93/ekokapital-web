@@ -238,16 +238,44 @@ export function verifyFileMagicBytes(
       return { valid: true, ext: ".pkg", mime: "application/octet-stream" };
     }
 
-    // macOS Disk Image (.dmg -> Apple UDIF koly trailer at EOF-512, or zlib/bzip2 with .dmg extension)
-    const isUdifDmg =
+    // macOS Disk Image (.dmg):
+    // 1) UDIF trailer "koly" at EOF-512 (or within last 4 KB if padded)
+    // 2) Encrypted DMG ("encrcdsa")
+    // 3) Compressed DMG (zlib, bzip2, XZ/LZMA) or raw GPT/APM/HFS+/APFS disk image with .dmg extension
+    const lowerName = originalName.toLowerCase();
+    const isUdifDmgExact =
       buffer.length >= 512 &&
       buffer.subarray(buffer.length - 512, buffer.length - 508).toString("ascii") === "koly";
+    const tailSlice =
+      buffer.length >= 512 ? buffer.subarray(Math.max(0, buffer.length - 4096)) : null;
+    const isUdifDmgTail =
+      lowerName.endsWith(".dmg") && tailSlice !== null && tailSlice.includes(Buffer.from("koly", "ascii"));
+    const isEncryptedDmg =
+      buffer.length >= 8 && buffer.subarray(0, 8).toString("ascii") === "encrcdsa";
     const isCompressedDmg =
-      originalName.toLowerCase().endsWith(".dmg") &&
-      buffer.length >= 4 &&
+      lowerName.endsWith(".dmg") &&
+      buffer.length >= 6 &&
       ((buffer[0] === 0x78 && (buffer[1] === 0x01 || buffer[1] === 0x9c || buffer[1] === 0xda)) ||
-        (buffer[0] === 0x42 && buffer[1] === 0x5a && buffer[2] === 0x68));
-    if (isUdifDmg || isCompressedDmg) {
+        (buffer[0] === 0x42 && buffer[1] === 0x5a && buffer[2] === 0x68) ||
+        (buffer[0] === 0xfd &&
+          buffer[1] === 0x37 &&
+          buffer[2] === 0x7a &&
+          buffer[3] === 0x58 &&
+          buffer[4] === 0x5a &&
+          buffer[5] === 0x00));
+    const isRawMacDiskImage =
+      lowerName.endsWith(".dmg") &&
+      ((buffer.length >= 520 && buffer.subarray(512, 520).toString("ascii") === "EFI PART") ||
+        (buffer.length >= 514 &&
+          buffer.subarray(0, 2).toString("ascii") === "ER" &&
+          buffer.subarray(512, 514).toString("ascii") === "PM") ||
+        (buffer.length >= 1026 &&
+          (buffer.subarray(1024, 1026).toString("ascii") === "H+" ||
+            buffer.subarray(1024, 1026).toString("ascii") === "HX" ||
+            buffer.subarray(1024, 1026).toString("ascii") === "BD")) ||
+        (buffer.length >= 36 && buffer.subarray(32, 36).toString("ascii") === "NXSB"));
+
+    if (isUdifDmgExact || isUdifDmgTail || isEncryptedDmg || isCompressedDmg || isRawMacDiskImage) {
       return { valid: true, ext: ".dmg", mime: "application/x-apple-diskimage" };
     }
 
