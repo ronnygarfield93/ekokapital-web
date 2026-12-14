@@ -37,10 +37,10 @@ function formatWibNow(): string {
 
 function getSmtpConfig() {
   const host = process.env.SMTP_HOST?.trim();
-  const user = process.env.SMTP_USER?.trim();
-  const pass = process.env.SMTP_PASS?.trim();
+  const user = process.env.SMTP_USER?.trim() || "";
+  const pass = process.env.SMTP_PASS?.trim() || "";
 
-  if (!host || !user || !pass) {
+  if (!host) {
     return null;
   }
 
@@ -49,14 +49,24 @@ function getSmtpConfig() {
     process.env.SMTP_SECURE !== undefined
       ? process.env.SMTP_SECURE.toLowerCase() === "true"
       : port === 465;
+  const ignoreTLS = process.env.SMTP_IGNORE_TLS?.toLowerCase() === "true";
+
+  const fallbackEmail = user && user.includes("@") ? user : "noreply@ekokapital.com";
   const rawFrom = process.env.SMTP_FROM?.trim();
   const from = rawFrom
     ? rawFrom.includes("@")
       ? rawFrom
-      : `"${rawFrom.replace(/"/g, "")}" <${user}>`
-    : `PT Ekokapital Sekuritas <${user}>`;
+      : `"${rawFrom.replace(/"/g, "")}" <${fallbackEmail}>`
+    : `PT Ekokapital Sekuritas <${fallbackEmail}>`;
 
-  return { host, port, secure, user, pass, from };
+  return {
+    host,
+    port,
+    secure,
+    ignoreTLS,
+    auth: user && pass ? { user, pass } : undefined,
+    from,
+  };
 }
 
 function createTransporter(cfg: NonNullable<ReturnType<typeof getSmtpConfig>>) {
@@ -64,7 +74,8 @@ function createTransporter(cfg: NonNullable<ReturnType<typeof getSmtpConfig>>) {
     host: cfg.host,
     port: cfg.port,
     secure: cfg.secure,
-    auth: { user: cfg.user, pass: cfg.pass },
+    ignoreTLS: cfg.ignoreTLS,
+    ...(cfg.auth ? { auth: cfg.auth } : {}),
     connectionTimeout: 8000,
     greetingTimeout: 8000,
     socketTimeout: 10000,
@@ -136,7 +147,7 @@ export async function sendSubmissionEmails(
   const cfg = getSmtpConfig();
   if (!cfg) {
     console.warn(
-      `[MAILER] SMTP belum dikonfigurasi (SMTP_HOST/SMTP_USER/SMTP_PASS kosong). Email untuk tiket ${payload.ticketCode} dilewati.`
+      `[MAILER] SMTP belum dikonfigurasi (SMTP_HOST kosong). Email untuk tiket ${payload.ticketCode} dilewati.`
     );
     return {
       internalSent: false,
