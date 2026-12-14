@@ -50,6 +50,8 @@ function getSmtpConfig() {
       ? process.env.SMTP_SECURE.toLowerCase() === "true"
       : port === 465;
   const ignoreTLS = process.env.SMTP_IGNORE_TLS?.toLowerCase() === "true";
+  const requireTLS = process.env.SMTP_REQUIRE_TLS?.toLowerCase() === "true";
+  const tlsServername = process.env.SMTP_TLS_SERVERNAME?.trim() || undefined;
 
   const fallbackEmail = user && user.includes("@") ? user : "noreply@ekokapital.com";
   const rawFrom = process.env.SMTP_FROM?.trim();
@@ -64,6 +66,8 @@ function getSmtpConfig() {
     port,
     secure,
     ignoreTLS,
+    requireTLS,
+    tlsServername,
     auth: user && pass ? { user, pass } : undefined,
     from,
   };
@@ -75,6 +79,10 @@ function createTransporter(cfg: NonNullable<ReturnType<typeof getSmtpConfig>>) {
     port: cfg.port,
     secure: cfg.secure,
     ignoreTLS: cfg.ignoreTLS,
+    requireTLS: cfg.requireTLS,
+    ...(cfg.tlsServername
+      ? { tls: { servername: cfg.tlsServername, rejectUnauthorized: true } }
+      : {}),
     ...(cfg.auth ? { auth: cfg.auth } : {}),
     connectionTimeout: 8000,
     greetingTimeout: 8000,
