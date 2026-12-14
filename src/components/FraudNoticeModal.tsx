@@ -187,7 +187,7 @@ export function FraudNoticeModal({ notices, lang }: FraudNoticeModalProps) {
           <div
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
-            className="relative flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            className="eko-liquid-dropdown relative flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-3xl"
           >
             <div className="flex shrink-0 items-center justify-between bg-navy-900 px-6 py-4 text-white">
               <div className="flex items-center gap-2.5">

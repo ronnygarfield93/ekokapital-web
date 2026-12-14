@@ -16,20 +16,20 @@ export function PageHero({
 }: PageHeroProps) {
   return (
     <section className="bg-eko-hero relative overflow-hidden text-white">
-      <div className="hero-grid-pattern absolute inset-0" />
-      <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-gold-400/20 blur-3xl" />
-      <div className="absolute -bottom-24 left-12 h-64 w-64 rounded-full bg-sky-400/20 blur-3xl" />
-      <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-navy-800 via-gold-400 to-navy-700" />
+      <div className="eko-liquid-hero-sheen pointer-events-none absolute inset-0" />
+      <div className="eko-ambient-float pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-gold-400/20 blur-3xl" />
+      <div className="eko-ambient-float-delayed pointer-events-none absolute -bottom-24 left-12 h-64 w-64 rounded-full bg-sky-400/20 blur-3xl" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-gold-300/60 to-transparent" />
 
       <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
         {breadcrumbs && breadcrumbs.length > 0 && (
           <nav
             aria-label="Breadcrumb"
-            className="mb-5 flex flex-wrap items-center gap-1.5 text-xs font-medium text-navy-200"
+            className="eko-liquid-pill mb-5 inline-flex flex-wrap items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-navy-100"
           >
             {breadcrumbs.map((crumb, idx) => (
               <span key={idx} className="inline-flex items-center gap-1.5">
-                {idx > 0 && <ChevronRight className="h-3.5 w-3.5 text-navy-400" />}
+                {idx > 0 && <ChevronRight className="h-3.5 w-3.5 text-navy-300" />}
                 {crumb.href ? (
                   <Link
                     href={crumb.href}

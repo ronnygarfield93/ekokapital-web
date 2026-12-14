@@ -133,7 +133,7 @@ export default async function HomePage() {
                 </Link>
                 <Link
                   href="/layanan/online-trading"
-                  className="eko-btn-shine group inline-flex items-center gap-2 rounded-xl border border-white/25 bg-gradient-to-r from-white/15 to-white/5 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-sm hover:border-gold-300/50 hover:from-white/20 hover:to-white/10"
+                  className="eko-liquid-pill eko-btn-shine group inline-flex items-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold text-white hover:border-gold-300/60"
                 >
                   <Download className="h-4 w-4 text-gold-300 transition-transform duration-200 group-hover:translate-y-0.5" />
                   {t.home.heroSecondaryCta}
@@ -147,7 +147,7 @@ export default async function HomePage() {
 
             {/* Right Institutional Highlight Card */}
             <div className="lg:col-span-5">
-              <div className="rounded-3xl border border-white/20 bg-gradient-to-br from-navy-950/80 via-navy-900/70 to-navy-800/60 p-6 shadow-2xl backdrop-blur-md sm:p-7">
+              <div className="eko-liquid-dark rounded-3xl p-6 sm:p-7">
                 <div className="border-b border-white/10 pb-4">
                   <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gold-300">
                     {isEn ? "Quick Access Portal" : "Akses Cepat Nasabah"}
@@ -235,7 +235,7 @@ export default async function HomePage() {
 
       {/* TRUST METRICS STRIP */}
       <section className="relative z-10 -mt-6 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="overflow-hidden rounded-2xl border border-navy-100 bg-gradient-to-br from-white via-white to-navy-50/60 shadow-card">
+        <div className="eko-liquid-card overflow-hidden rounded-3xl">
           <div className="h-1 w-full bg-gradient-to-r from-navy-800 via-navy-500 to-gold-400" />
           <div className="grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-4">
           {[
@@ -269,7 +269,10 @@ export default async function HomePage() {
       </section>
 
       {/* CORE SERVICES */}
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+      <section className="relative overflow-hidden py-20">
+        <div className="pointer-events-none absolute -left-20 top-16 h-72 w-72 rounded-full bg-sky-300/35 blur-3xl" />
+        <div className="pointer-events-none absolute right-8 bottom-6 h-80 w-80 rounded-full bg-gold-300/30 blur-3xl" />
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
             {t.home.servicesEyebrow}
@@ -287,7 +290,7 @@ export default async function HomePage() {
               <ScrollReveal key={svc.href} delayMs={idx * 80} className="h-full">
                 <Link
                   href={svc.href}
-                  className="eko-card-lift group flex h-full flex-col justify-between rounded-2xl border border-slate-200/90 bg-gradient-to-b from-white to-slate-50/70 p-6 shadow-card hover:from-white hover:to-navy-50/50"
+                  className="eko-card-lift group flex h-full flex-col justify-between rounded-2xl border p-6"
                 >
                   <div>
                     <div className="flex items-center justify-between">
@@ -314,6 +317,7 @@ export default async function HomePage() {
               </ScrollReveal>
             );
           })}
+        </div>
         </div>
       </section>
 
@@ -407,7 +411,10 @@ export default async function HomePage() {
       </section>
 
       {/* LEADERSHIP & LICENSED WPPE */}
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+      <section className="relative overflow-hidden py-20">
+        <div className="pointer-events-none absolute right-12 top-12 h-72 w-72 rounded-full bg-sky-300/30 blur-3xl" />
+        <div className="pointer-events-none absolute left-10 bottom-8 h-72 w-72 rounded-full bg-gold-200/35 blur-3xl" />
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
           <div className="max-w-2xl">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
@@ -438,7 +445,7 @@ export default async function HomePage() {
         <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {[...MANAGEMENT.commissioners, ...MANAGEMENT.directors].map((person, idx) => (
             <ScrollReveal key={person.name} delayMs={idx * 80} className="h-full">
-              <div className="eko-card-lift group h-full rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
+              <div className="eko-card-lift group h-full rounded-2xl border p-6">
                 <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-navy-800 to-navy-600 font-serif text-lg font-bold text-gold-300 transition-transform duration-300 group-hover:scale-110">
                   {person.initials}
                 </div>
@@ -458,11 +465,15 @@ export default async function HomePage() {
             </ScrollReveal>
           ))}
         </div>
+        </div>
       </section>
 
       {/* LATEST NEWS & EDUCATION */}
-      <section className="border-t border-slate-200 bg-white py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <section className="relative overflow-hidden border-t border-white/80 py-20">
+        <div className="pointer-events-none absolute -left-16 top-10 h-80 w-80 rounded-full bg-sky-400/30 blur-3xl" />
+        <div className="pointer-events-none absolute left-1/2 top-24 h-72 w-72 -translate-x-1/2 rounded-full bg-indigo-300/25 blur-3xl" />
+        <div className="pointer-events-none absolute -right-12 bottom-6 h-80 w-80 rounded-full bg-gold-300/35 blur-3xl" />
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
@@ -486,11 +497,11 @@ export default async function HomePage() {
               <ScrollReveal key={post.id} delayMs={idx * 90} className="h-full">
                 <Link
                   href={`/berita/${post.slug}`}
-                  className="eko-card-lift group flex h-full flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/70 p-6 hover:bg-white"
+                  className="eko-card-lift group flex h-full flex-col justify-between rounded-3xl p-6"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-navy-100 px-2.5 py-0.5 font-semibold uppercase tracking-wide text-navy-800">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-white/80 bg-white/60 px-2.5 py-0.5 font-semibold uppercase tracking-wide text-navy-800 backdrop-blur-md">
                         <BookOpen className="h-3 w-3" />
                         {post.category}
                       </span>
@@ -519,7 +530,7 @@ export default async function HomePage() {
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <ScrollReveal>
           <div className="bg-eko-hero relative overflow-hidden rounded-3xl px-6 py-10 text-white shadow-xl sm:px-12 sm:py-12">
-            <div className="hero-grid-pattern absolute inset-0 opacity-60" />
+            <div className="eko-liquid-hero-sheen pointer-events-none absolute inset-0" />
             <div className="relative flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
               <div className="max-w-2xl">
                 <span className="inline-block rounded-full border border-gold-400/30 bg-gold-500/20 px-3 py-1 text-xs font-bold uppercase tracking-widest text-gold-300">

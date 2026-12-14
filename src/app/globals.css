@@ -26,7 +26,12 @@
 
   body {
     @apply text-slate-800;
-    background: linear-gradient(180deg, #f8fafd 0%, #f1f5fb 55%, #f8f6f1 100%);
+    background:
+      radial-gradient(circle at 12% 18%, rgba(147, 197, 253, 0.28) 0%, transparent 42%),
+      radial-gradient(circle at 88% 12%, rgba(232, 209, 150, 0.26) 0%, transparent 38%),
+      radial-gradient(circle at 52% 85%, rgba(186, 230, 253, 0.25) 0%, transparent 46%),
+      linear-gradient(180deg, #f2f6fc 0%, #eaf1fa 52%, #f6f3eb 100%);
+    background-attachment: fixed;
   }
 
   h1,
@@ -39,11 +44,17 @@
   }
 }
 
-.hero-grid-pattern {
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
-  background-size: 40px 40px;
+.eko-liquid-hero-sheen {
+  background:
+    radial-gradient(ellipse 68% 55% at 72% 0%, rgba(147, 197, 253, 0.16) 0%, transparent 68%),
+    radial-gradient(ellipse 52% 48% at 18% 100%, rgba(220, 184, 96, 0.12) 0%, transparent 65%),
+    linear-gradient(
+      118deg,
+      rgba(255, 255, 255, 0.08) 0%,
+      rgba(255, 255, 255, 0.015) 36%,
+      transparent 58%,
+      rgba(255, 255, 255, 0.05) 100%
+    );
 }
 
 .bg-eko-hero {
@@ -64,7 +75,95 @@
 }
 
 .bg-eko-surface {
-  background: linear-gradient(180deg, #f8fafd 0%, #eef4fb 50%, #f8f6f1 100%);
+  background:
+    radial-gradient(circle at 10% 22%, rgba(147, 197, 253, 0.26) 0%, transparent 40%),
+    radial-gradient(circle at 90% 16%, rgba(232, 209, 150, 0.24) 0%, transparent 38%),
+    radial-gradient(circle at 50% 82%, rgba(191, 219, 254, 0.26) 0%, transparent 45%),
+    linear-gradient(180deg, #f2f6fc 0%, #e9f0fa 52%, #f5f2ea 100%);
+  background-attachment: fixed;
+}
+
+/* =========================================================
+   Liquid Glass Surface System (Frosted Refraction + Specular Rim)
+   ========================================================= */
+
+.eko-liquid-nav {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.74) 0%,
+    rgba(246, 250, 255, 0.56) 100%
+  );
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  backdrop-filter: blur(24px) saturate(190%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 10px 32px -14px rgba(11, 23, 46, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+.eko-liquid-dropdown {
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.84) 0%,
+    rgba(244, 248, 255, 0.68) 100%
+  );
+  -webkit-backdrop-filter: blur(28px) saturate(200%);
+  backdrop-filter: blur(28px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  box-shadow:
+    0 24px 52px -16px rgba(11, 23, 46, 0.24),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(206, 159, 56, 0.14);
+}
+
+.eko-liquid-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(241, 247, 255, 0.34) 52%,
+    rgba(255, 255, 255, 0.54) 100%
+  );
+  -webkit-backdrop-filter: blur(26px) saturate(200%);
+  backdrop-filter: blur(26px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 16px 38px -14px rgba(11, 23, 46, 0.16),
+    0 0 0 1px rgba(18, 41, 82, 0.06),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    inset 0 -1.5px 2px rgba(147, 197, 253, 0.24);
+}
+
+.eko-liquid-dark {
+  position: relative;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.05) 55%,
+    rgba(12, 29, 58, 0.34) 100%
+  );
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  backdrop-filter: blur(28px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    0 24px 52px -18px rgba(4, 10, 24, 0.65),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(220, 184, 96, 0.2);
+}
+
+.eko-liquid-pill {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.07) 100%
+  );
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  box-shadow:
+    0 8px 24px -8px rgba(4, 10, 24, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
 }
 
 .bg-eko-gold-gradient {
@@ -135,23 +234,71 @@
 }
 
 .eko-card-lift {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.64) 0%,
+    rgba(240, 246, 255, 0.34) 52%,
+    rgba(255, 255, 255, 0.56) 100%
+  );
+  -webkit-backdrop-filter: blur(24px) saturate(200%);
+  backdrop-filter: blur(24px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 14px 34px -14px rgba(11, 23, 46, 0.16),
+    0 0 0 1px rgba(18, 41, 82, 0.06),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    inset 0 -1.5px 2px rgba(147, 197, 253, 0.25);
   transition:
     transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 300ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 260ms ease,
-    background-color 260ms ease;
+    background 260ms ease;
   will-change: transform;
+}
+
+.eko-card-lift::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    125deg,
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(255, 255, 255, 0.12) 28%,
+    transparent 52%,
+    rgba(220, 184, 96, 0.08) 100%
+  );
 }
 
 .eko-card-lift:hover {
   transform: translateY(-6px);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(244, 249, 255, 0.5) 52%,
+    rgba(251, 247, 236, 0.72) 100%
+  );
   box-shadow:
-    0 12px 28px -8px rgba(11, 23, 46, 0.13),
-    0 24px 48px -18px rgba(18, 41, 82, 0.16);
-  border-color: rgba(206, 159, 56, 0.5);
+    0 22px 46px -14px rgba(11, 23, 46, 0.22),
+    0 0 0 1px rgba(206, 159, 56, 0.42),
+    inset 0 2px 1px rgba(255, 255, 255, 1),
+    inset 0 -1.5px 2px rgba(220, 184, 96, 0.28);
+  border-color: rgba(255, 255, 255, 0.95);
 }
 
 .eko-card-dark-lift {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    0 10px 26px -12px rgba(4, 10, 24, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
   transition:
     transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 300ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -162,10 +309,16 @@
 
 .eko-card-dark-lift:hover {
   transform: translateY(-6px);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
   box-shadow:
-    0 16px 36px -12px rgba(4, 10, 24, 0.65),
-    0 0 0 1px rgba(220, 184, 96, 0.38);
-  border-color: rgba(220, 184, 96, 0.65);
+    0 18px 40px -12px rgba(4, 10, 24, 0.7),
+    0 0 0 1px rgba(220, 184, 96, 0.45),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.42);
+  border-color: rgba(220, 184, 96, 0.7);
 }
 
 .eko-nav-item {

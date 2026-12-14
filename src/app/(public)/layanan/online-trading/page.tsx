@@ -42,7 +42,7 @@ export default async function OnlineTradingPage() {
       <section className="mx-auto max-w-7xl space-y-10 px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid gap-6 lg:grid-cols-2">
           {/* Desktop Downloads */}
-          <div className="rounded-3xl border border-slate-200 bg-white p-7 shadow-card sm:p-9">
+          <div className="eko-liquid-card rounded-3xl p-7 sm:p-9">
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-navy-900 text-gold-300">
                 <Laptop className="h-6 w-6" />
@@ -218,7 +218,7 @@ export default async function OnlineTradingPage() {
         </div>
 
         {/* User Manuals from DB */}
-        <div className="rounded-3xl border border-slate-200 bg-white p-7 shadow-card sm:p-9">
+        <div className="eko-liquid-card rounded-3xl p-7 sm:p-9">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h2 className="font-serif text-2xl font-bold text-navy-900">

@@ -122,7 +122,7 @@ export function SiteHeader({ lang }: SiteHeaderProps) {
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-navy-100/80 bg-white/95 shadow-sm shadow-navy-900/5 backdrop-blur-md">
+    <header className="eko-liquid-nav sticky top-0 z-40">
       {/* Top Institutional Utility Bar */}
       <div className="bg-eko-bar text-navy-100">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs sm:px-6 lg:px-8">
@@ -234,7 +234,7 @@ export function SiteHeader({ lang }: SiteHeaderProps) {
 
               {openDropdown === group.key && (
                 <div className="absolute left-0 top-full pt-1.5">
-                  <div className="eko-dropdown-enter w-64 rounded-2xl border border-navy-100 bg-white/95 p-2 shadow-2xl shadow-navy-900/15 backdrop-blur-md">
+                  <div className="eko-dropdown-enter eko-liquid-dropdown w-64 rounded-2xl p-2">
                     {group.items.map((item) => {
                       const active = pathname === item.href;
                       return (

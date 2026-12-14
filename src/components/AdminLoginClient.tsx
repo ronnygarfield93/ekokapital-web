@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, KeyRound, Lock, ShieldCheck, Smartphone } from "lucide-react";
+import { ArrowLeft, KeyRound, Lock, ShieldCheck, Smartphone, Volume2, VolumeX } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 
 export function AdminLoginClient() {
@@ -16,6 +16,56 @@ export function AdminLoginClient() {
   const [useRecoveryCode, setUseRecoveryCode] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const failAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("ek_admin_login_sound");
+      if (saved === "off") {
+        setSoundEnabled(false);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return () => {
+      if (failAudioRef.current) {
+        failAudioRef.current.pause();
+        failAudioRef.current = null;
+      }
+    };
+  }, []);
+
+  const toggleSound = () => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      if (!next && failAudioRef.current) {
+        failAudioRef.current.pause();
+        failAudioRef.current.currentTime = 0;
+      }
+      try {
+        localStorage.setItem("ek_admin_login_sound", next ? "on" : "off");
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  const playLoginFailSound = () => {
+    if (!soundEnabled) return;
+    try {
+      if (!failAudioRef.current) {
+        failAudioRef.current = new Audio("/sounds/login-failed.mp3");
+      }
+      failAudioRef.current.currentTime = 0;
+      void failAudioRef.current.play().catch(() => {
+        // Ignore browser autoplay restrictions
+      });
+    } catch {
+      // Ignore audio errors
+    }
+  };
 
   const handleCredentialsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,6 +79,7 @@ export function AdminLoginClient() {
       });
       const json = await res.json();
       if (!res.ok) {
+        playLoginFailSound();
         setError(json.error || "Login gagal.");
       } else if (json.requires2fa) {
         setChallengeEmail(json.email || email);
@@ -61,6 +112,7 @@ export function AdminLoginClient() {
       });
       const json = await res.json();
       if (!res.ok) {
+        playLoginFailSound();
         setError(json.error || "Verifikasi 2FA gagal.");
         if (json.expired) {
           setStep("credentials");
@@ -90,7 +142,7 @@ export function AdminLoginClient() {
 
   return (
     <div className="bg-eko-hero flex min-h-screen flex-col items-center justify-center px-4 py-12 text-white">
-      <div className="hero-grid-pattern fixed inset-0 opacity-40" />
+      <div className="eko-liquid-hero-sheen pointer-events-none fixed inset-0" />
 
       <div className="relative z-10 w-full max-w-md">
         <div className="mb-8 flex flex-col items-center text-center">
@@ -101,26 +153,51 @@ export function AdminLoginClient() {
         </div>
 
         <div className="rounded-3xl border border-white/15 bg-white p-7 text-slate-900 shadow-2xl sm:p-8">
-          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy-900 text-gold-300">
-              {step === "otp" ? (
-                <Smartphone className="h-5 w-5" />
+          <div className="flex items-center justify-between gap-2.5 border-b border-slate-100 pb-4">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-navy-900 text-gold-300">
+                {step === "otp" ? (
+                  <Smartphone className="h-5 w-5" />
+                ) : (
+                  <Lock className="h-5 w-5" />
+                )}
+              </div>
+              <div>
+                <h1 className="text-lg font-bold text-navy-900">
+                  {step === "otp"
+                    ? "Verifikasi 2FA (Authenticator)"
+                    : "Masuk Panel Admin"}
+                </h1>
+                <p className="text-xs text-slate-500">
+                  {step === "otp"
+                    ? `Masukkan kode keamanan untuk ${challengeEmail}`
+                    : "Akses khusus staf berwenang PT Ekokapital Sekuritas"}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={toggleSound}
+              aria-label={soundEnabled ? "Matikan efek suara" : "Nyalakan efek suara"}
+              title={soundEnabled ? "Efek suara: ON (klik untuk matikan)" : "Efek suara: OFF (klik untuk nyalakan)"}
+              className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                soundEnabled
+                  ? "border-navy-200 bg-navy-50 text-navy-800 hover:bg-navy-100"
+                  : "border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200"
+              }`}
+            >
+              {soundEnabled ? (
+                <>
+                  <Volume2 className="h-3.5 w-3.5 text-navy-700" />
+                  <span>ON</span>
+                </>
               ) : (
-                <Lock className="h-5 w-5" />
+                <>
+                  <VolumeX className="h-3.5 w-3.5 text-slate-400" />
+                  <span>OFF</span>
+                </>
               )}
-            </div>
-            <div>
-              <h1 className="text-lg font-bold text-navy-900">
-                {step === "otp"
-                  ? "Verifikasi 2FA (Authenticator)"
-                  : "Masuk Panel Admin"}
-              </h1>
-              <p className="text-xs text-slate-500">
-                {step === "otp"
-                  ? `Masukkan kode keamanan untuk ${challengeEmail}`
-                  : "Akses khusus staf berwenang PT Ekokapital Sekuritas"}
-              </p>
-            </div>
+            </button>
           </div>
 
           {step === "credentials" ? (
