@@ -38,7 +38,7 @@ export default async function BukaRekeningPage() {
         {
           step: "04",
           title: "Fund RDN & e-TOP Activation",
-          desc: "Once verified, fund your Investor Fund Account (RDN, minimum IDR 20,000,000) at Bank Mandiri IDX Branch or Bank BCA IDX Branch to activate your SID and e-TOP account.",
+          desc: "Once verified, fund your Investor Fund Account (RDN, minimum IDR 20,000,000) at Bank Mandiri, Bank Central Asia (BCA), or Bank Multiarta Sentosa (Bank MAS) to activate your SID and e-TOP account.",
         },
       ]
     : [
@@ -60,7 +60,7 @@ export default async function BukaRekeningPage() {
         {
           step: "04",
           title: "Setoran Awal RDN & Aktivasi e-TOP",
-          desc: "Setelah verifikasi selesai, lakukan setoran awal (minimum Rp 20.000.000) ke RDN atas nama Anda di Bank Mandiri Cabang BEI atau Bank BCA Cabang BEI untuk aktivasi SID dan akun e-TOP.",
+          desc: "Setelah verifikasi selesai, lakukan setoran awal (minimum Rp 20.000.000) ke RDN atas nama Anda di Bank Mandiri, Bank Central Asia (BCA), atau Bank Multiarta Sentosa (Bank MAS) untuk aktivasi SID dan akun e-TOP.",
         },
       ];
 
@@ -149,12 +149,16 @@ export default async function BukaRekeningPage() {
               </div>
               <ul className="mt-3 space-y-2 text-sm text-slate-700">
                 <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                  Bank Mandiri — Cabang BEI Jakarta
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                  Bank Mandiri
                 </li>
                 <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                  Bank BCA — Cabang BEI Jakarta
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                  Bank Central Asia (BCA)
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                  Bank Multiarta Sentosa (Bank MAS)
                 </li>
               </ul>
             </div>

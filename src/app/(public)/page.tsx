@@ -21,10 +21,20 @@ import {
 import { dictionary, pickLang } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
 import { COMPANY_INFO, MANAGEMENT } from "@/lib/company-data";
-import { getActiveWppeStaff, getPublishedPosts } from "@/lib/queries";
+import {
+  getActiveWppeStaff,
+  getExchangeHolidays,
+  getJakartaTodayIso,
+  getPublishedPosts,
+  getUpcomingExchangeHolidays,
+} from "@/lib/queries";
+import { isIdxMarketOpen } from "@/lib/idx-market-hours";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { HeroStockChartBg } from "@/components/HeroStockChartBg";
 import { GovernanceTraderBg } from "@/components/GovernanceTraderBg";
+import { HomeExchangeHolidayWidget } from "@/components/HomeExchangeHolidayWidget";
+
+export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const lang = await getServerLang();
@@ -32,6 +42,10 @@ export default async function HomePage() {
   const isEn = lang === "en";
   const latestPosts = getPublishedPosts({ limit: 3 });
   const wppeCount = getActiveWppeStaff().length;
+  const todayIso = getJakartaTodayIso();
+  const allHolidayDates = getExchangeHolidays().map((h) => h.holiday_date);
+  const upcomingHolidays = getUpcomingExchangeHolidays(todayIso, 3);
+  const initialMarketOpen = isIdxMarketOpen(allHolidayDates);
 
   const services = [
     {
@@ -47,8 +61,8 @@ export default async function HomePage() {
       icon: UserPlus,
       title: isEn ? "Securities Account Opening" : "Pembukaan Rekening Efek",
       desc: isEn
-        ? "Open an Individual or Corporate securities account & RDN (Bank Mandiri / BCA) using our official registration forms."
-        : "Buka rekening efek Individu maupun Korporasi beserta RDN (Bank Mandiri / BCA) melalui formulir pendaftaran resmi kami.",
+        ? "Open an Individual or Corporate securities account & RDN (Bank Mandiri / BCA / Bank MAS) using our official registration forms."
+        : "Buka rekening efek Individu maupun Korporasi beserta RDN (Bank Mandiri / BCA / Bank MAS) melalui formulir pendaftaran resmi kami.",
       href: "/layanan/buka-rekening",
       badge: isEn ? "Individual & Corp" : "Individu & Korporasi",
     },
@@ -526,35 +540,21 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* AKSES KSEI CTA BANNER */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <ScrollReveal>
-          <div className="bg-eko-hero relative overflow-hidden rounded-3xl px-6 py-10 text-white shadow-xl sm:px-12 sm:py-12">
-            <div className="eko-liquid-hero-sheen pointer-events-none absolute inset-0" />
-            <div className="relative flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
-              <div className="max-w-2xl">
-                <span className="inline-block rounded-full border border-gold-400/30 bg-gold-500/20 px-3 py-1 text-xs font-bold uppercase tracking-widest text-gold-300">
-                  AKSes KSEI • Investor Protection
-                </span>
-                <h2 className="mt-3 font-serif text-2xl font-bold sm:text-3xl">
-                  {t.home.aksesTitle}
-                </h2>
-                <p className="mt-2.5 text-sm leading-relaxed text-navy-100 sm:text-base">
-                  {t.home.aksesDesc}
-                </p>
-              </div>
-              <a
-                href={COMPANY_INFO.aksesKseiUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="bg-eko-gold-gradient eko-btn-shine group inline-flex shrink-0 items-center gap-2 rounded-xl px-6 py-3.5 text-sm font-bold text-navy-950 shadow-lg shadow-gold-500/25"
-              >
-                {t.home.aksesCta}
-                <ExternalLink className="h-4 w-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-              </a>
-            </div>
-          </div>
-        </ScrollReveal>
+      {/* IDX EXCHANGE HOLIDAY SCHEDULE */}
+      <section className="relative overflow-hidden border-t border-white/80 py-16">
+        <div className="pointer-events-none absolute -left-20 top-4 h-64 w-64 rounded-full bg-sky-300/25 blur-3xl" />
+        <div className="pointer-events-none absolute -right-16 bottom-0 h-64 w-64 rounded-full bg-gold-300/25 blur-3xl" />
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <ScrollReveal>
+            <HomeExchangeHolidayWidget
+              holidays={upcomingHolidays}
+              allHolidayDates={allHolidayDates}
+              todayIso={todayIso}
+              initialMarketOpen={initialMarketOpen}
+              lang={lang}
+            />
+          </ScrollReveal>
+        </div>
       </section>
     </>
   );

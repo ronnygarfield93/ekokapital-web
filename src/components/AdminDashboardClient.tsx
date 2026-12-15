@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   Bell,
+  CalendarDays,
   Check,
   Copy,
   ExternalLink,
@@ -31,6 +32,8 @@ import type {
   AuditLogItem,
   DocumentCategory,
   DocumentItem,
+  ExchangeHolidayCategory,
+  ExchangeHolidayItem,
   NoticeItem,
   PostCategory,
   PostItem,
@@ -45,6 +48,7 @@ type TabKey =
   | "documents"
   | "wppe"
   | "notices"
+  | "holidays"
   | "submissions"
   | "security";
 
@@ -67,6 +71,7 @@ export function AdminDashboardClient({
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [wppe, setWppe] = useState<WppeStaffItem[]>([]);
   const [notices, setNotices] = useState<NoticeItem[]>([]);
+  const [holidays, setHolidays] = useState<ExchangeHolidayItem[]>([]);
   const [submissions, setSubmissions] = useState<SubmissionItem[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -128,6 +133,18 @@ export function AdminDashboardClient({
   const [noticeBodyEn, setNoticeBodyEn] = useState("");
   const [noticeModal, setNoticeModal] = useState(true);
 
+  // Exchange Holiday form state
+  const [editingHolidayId, setEditingHolidayId] = useState<number | null>(null);
+  const [holidayDate, setHolidayDate] = useState(
+    new Date().toISOString().slice(0, 10)
+  );
+  const [holidayTitleId, setHolidayTitleId] = useState("");
+  const [holidayTitleEn, setHolidayTitleEn] = useState("");
+  const [holidayCategory, setHolidayCategory] =
+    useState<ExchangeHolidayCategory>("national");
+  const [holidayFilterYear, setHolidayFilterYear] = useState<string>("all");
+  const [holidaySaving, setHolidaySaving] = useState(false);
+
   // Password form state
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -158,11 +175,12 @@ export function AdminDashboardClient({
   };
 
   const loadAll = useCallback(async () => {
-    const [pRes, dRes, wRes, nRes, sRes, lRes, tRes] = await Promise.all([
+    const [pRes, dRes, wRes, nRes, hRes, sRes, lRes, tRes] = await Promise.all([
       fetch("/api/admin/posts"),
       fetch("/api/admin/documents"),
       fetch("/api/admin/wppe"),
       fetch("/api/admin/notices"),
+      fetch("/api/admin/holidays"),
       fetch("/api/admin/submissions"),
       fetch("/api/admin/audit-logs"),
       fetch("/api/admin/2fa"),
@@ -173,11 +191,12 @@ export function AdminDashboardClient({
       return;
     }
 
-    const [pJ, dJ, wJ, nJ, sJ, lJ, tJ] = await Promise.all([
+    const [pJ, dJ, wJ, nJ, hJ, sJ, lJ, tJ] = await Promise.all([
       pRes.json(),
       dRes.json(),
       wRes.json(),
       nRes.json(),
+      hRes.ok ? hRes.json() : Promise.resolve({ holidays: [] }),
       sRes.json(),
       lRes.json(),
       tRes.ok ? tRes.json() : Promise.resolve(null),
@@ -187,6 +206,7 @@ export function AdminDashboardClient({
     setDocuments(dJ.documents || []);
     setWppe(wJ.staff || []);
     setNotices(nJ.notices || []);
+    setHolidays(hJ.holidays || []);
     setSubmissions(sJ.submissions || []);
     setAuditLogs(lJ.logs || []);
     if (tJ) {
@@ -771,6 +791,72 @@ export function AdminDashboardClient({
     loadAll();
   };
 
+  const resetHolidayForm = () => {
+    setEditingHolidayId(null);
+    setHolidayDate(new Date().toISOString().slice(0, 10));
+    setHolidayTitleId("");
+    setHolidayTitleEn("");
+    setHolidayCategory("national");
+  };
+
+  const startEditHoliday = (h: ExchangeHolidayItem) => {
+    setEditingHolidayId(h.id);
+    setHolidayDate(h.holiday_date);
+    setHolidayTitleId(h.title_id);
+    setHolidayTitleEn(h.title_en);
+    setHolidayCategory(h.category);
+    setStatusMsg(null);
+    setErrorMsg(null);
+  };
+
+  const handleSaveHoliday = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setHolidaySaving(true);
+    try {
+      const isEdit = editingHolidayId !== null;
+      const res = await fetch("/api/admin/holidays", {
+        method: isEdit ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...(isEdit ? { id: editingHolidayId } : {}),
+          holiday_date: holidayDate,
+          title_id: holidayTitleId,
+          title_en: holidayTitleEn || holidayTitleId,
+          category: holidayCategory,
+        }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return flash(j.error || "Gagal menyimpan jadwal libur bursa.", true);
+      }
+      resetHolidayForm();
+      flash(
+        isEdit
+          ? "Jadwal libur bursa berhasil diperbarui!"
+          : "Hari libur bursa baru berhasil ditambahkan!"
+      );
+      loadAll();
+    } catch {
+      flash("Tidak dapat terhubung ke server.", true);
+    } finally {
+      setHolidaySaving(false);
+    }
+  };
+
+  const handleDeleteHoliday = async (id: number) => {
+    if (!confirm("Hapus tanggal libur bursa ini?")) return;
+    const res = await fetch(`/api/admin/holidays?id=${id}`, { method: "DELETE" });
+    if (!res.ok) {
+      const j = await res.json().catch(() => ({}));
+      return flash(j.error || "Gagal menghapus jadwal libur bursa.", true);
+    }
+    if (editingHolidayId === id) {
+      resetHolidayForm();
+    }
+    flash("Jadwal libur bursa dihapus.");
+    loadAll();
+  };
+
   const handleUpdateSubmissionStatus = async (
     id: number,
     status: SubmissionStatus,
@@ -933,6 +1019,7 @@ export function AdminDashboardClient({
     { key: "documents", label: "Dokumen & Laporan PDF", icon: FileSpreadsheet },
     { key: "wppe", label: "Karyawan WPPE", icon: Users },
     { key: "notices", label: "Peringatan & Banner", icon: Bell },
+    { key: "holidays", label: "Kalender Libur Bursa", icon: CalendarDays },
     { key: "submissions", label: "Kotak Masuk & WBS", icon: Inbox, badge: unreadCount },
     { key: "security", label: "Keamanan & Audit Log", icon: KeyRound },
   ];
@@ -1952,6 +2039,217 @@ export function AdminDashboardClient({
                         </div>
                       </div>
                     ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* EXCHANGE HOLIDAYS */}
+            {tab === "holidays" && (
+              <div className="space-y-6">
+                <form
+                  onSubmit={handleSaveHoliday}
+                  className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="flex items-center gap-2 font-bold text-navy-900">
+                        {editingHolidayId !== null ? (
+                          <Pencil className="h-4 w-4 text-gold-600" />
+                        ) : (
+                          <Plus className="h-4 w-4 text-gold-600" />
+                        )}
+                        {editingHolidayId !== null
+                          ? "Edit Jadwal Libur Bursa BEI"
+                          : "Tambah Hari Libur Bursa BEI"}
+                      </h2>
+                      <p className="mt-1 text-xs text-slate-500">
+                        Perubahan langsung tampil di halaman publik{" "}
+                        <Link
+                          href="/layanan/kalender-bursa"
+                          target="_blank"
+                          className="font-semibold text-navy-700 underline hover:text-gold-600"
+                        >
+                          /layanan/kalender-bursa
+                        </Link>{" "}
+                        dan widget ringkas di Beranda.
+                      </p>
+                    </div>
+                    {editingHolidayId !== null && (
+                      <button
+                        type="button"
+                        onClick={resetHolidayForm}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                        Batal Edit
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-700">
+                        Tanggal Libur *
+                      </label>
+                      <input
+                        type="date"
+                        required
+                        value={holidayDate}
+                        onChange={(e) => setHolidayDate(e.target.value)}
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-700">
+                        Kategori Libur *
+                      </label>
+                      <select
+                        value={holidayCategory}
+                        onChange={(e) =>
+                          setHolidayCategory(e.target.value as ExchangeHolidayCategory)
+                        }
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                      >
+                        <option value="national">Libur Nasional BEI</option>
+                        <option value="joint">Cuti Bersama Bursa</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-700">
+                        Keterangan (Bahasa Indonesia) *
+                      </label>
+                      <input
+                        required
+                        value={holidayTitleId}
+                        onChange={(e) => setHolidayTitleId(e.target.value)}
+                        placeholder="Contoh: Hari Raya Natal / Cuti Bersama Idulfitri"
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-700">
+                        Keterangan (English — Opsional)
+                      </label>
+                      <input
+                        value={holidayTitleEn}
+                        onChange={(e) => setHolidayTitleEn(e.target.value)}
+                        placeholder="Example: Christmas Day / Eid al-Fitr Joint Leave"
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="submit"
+                      disabled={holidaySaving}
+                      className="rounded-xl bg-navy-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-navy-700 disabled:opacity-60"
+                    >
+                      {holidaySaving
+                        ? "Menyimpan..."
+                        : editingHolidayId !== null
+                          ? "Simpan Perubahan"
+                          : "Tambah ke Kalender Bursa"}
+                    </button>
+                    {editingHolidayId !== null && (
+                      <button
+                        type="button"
+                        onClick={resetHolidayForm}
+                        className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        Batal
+                      </button>
+                    )}
+                  </div>
+                </form>
+
+                <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="font-bold text-navy-900">
+                      Daftar Jadwal Libur Bursa ({holidays.length} tanggal)
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {["all", ...Array.from(new Set(holidays.map((h) => h.holiday_date.slice(0, 4)))).sort()].map(
+                        (yr) => (
+                          <button
+                            key={yr}
+                            type="button"
+                            onClick={() => setHolidayFilterYear(yr)}
+                            className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                              holidayFilterYear === yr
+                                ? "bg-navy-900 text-white"
+                                : "border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                            }`}
+                          >
+                            {yr === "all" ? "Semua Tahun" : yr}
+                          </button>
+                        )
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="mt-4 divide-y divide-slate-100">
+                    {holidays
+                      .filter(
+                        (h) =>
+                          holidayFilterYear === "all" ||
+                          h.holiday_date.startsWith(holidayFilterYear)
+                      )
+                      .map((h) => (
+                        <div
+                          key={h.id}
+                          className={`flex flex-wrap items-center justify-between gap-3 rounded-xl px-3 py-3 transition ${
+                            editingHolidayId === h.id ? "bg-gold-50/70" : ""
+                          }`}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-mono text-xs font-bold text-navy-800">
+                                {h.holiday_date}
+                              </span>
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                                  h.category === "joint"
+                                    ? "bg-amber-100 text-amber-800"
+                                    : "bg-rose-100 text-rose-800"
+                                }`}
+                              >
+                                {h.category === "joint"
+                                  ? "Cuti Bersama Bursa"
+                                  : "Libur Nasional BEI"}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-sm font-bold text-navy-900">
+                              {h.title_id}
+                            </p>
+                            {h.title_en && h.title_en !== h.title_id && (
+                              <p className="text-xs text-slate-500">{h.title_en}</p>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => startEditHoliday(h)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-navy-200 bg-navy-50/60 px-3 py-1.5 text-xs font-semibold text-navy-800 hover:bg-navy-100"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteHoliday(h.id)}
+                              className="rounded-lg p-2 text-red-600 hover:bg-red-50"
+                              title="Hapus"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
                   </div>
                 </div>
               </div>

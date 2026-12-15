@@ -109,3 +109,15 @@ export interface AuditLogItem {
   ip_address: string;
   created_at: string;
 }
+
+export type ExchangeHolidayCategory = "national" | "joint";
+
+export interface ExchangeHolidayItem {
+  id: number;
+  holiday_date: string; // YYYY-MM-DD
+  title_id: string;
+  title_en: string;
+  category: ExchangeHolidayCategory;
+  created_at: string;
+  updated_at: string;
+}

@@ -24,7 +24,7 @@ export default async function KebijakanPrivasiPage() {
         },
         {
           title: "4. Disclosure to Authorized Parties",
-          body: "ES only discloses Personal Data to authorized capital market authorities (OJK, IDX, KSEI, KPEI, SIPF), partner RDN banks (Bank Mandiri / Bank BCA), or law enforcement agencies as mandated by applicable laws.",
+          body: "ES only discloses Personal Data to authorized capital market authorities (OJK, IDX, KSEI, KPEI, SIPF), partner RDN banks (Bank Mandiri / BCA / Bank MAS), or law enforcement agencies as mandated by applicable laws.",
         },
         {
           title: "5. Rights of Personal Data Subjects",
@@ -50,7 +50,7 @@ export default async function KebijakanPrivasiPage() {
         },
         {
           title: "4. Pengungkapan kepada Pihak Berwenang",
-          body: "ES hanya mengungkapkan Data Pribadi kepada otoritas dan SRO pasar modal (OJK, BEI, KSEI, KPEI, SIPF), bank RDN rekanan (Bank Mandiri / Bank BCA), serta instansi pemerintah yang berwenang sesuai ketentuan perundang-undangan.",
+          body: "ES hanya mengungkapkan Data Pribadi kepada otoritas dan SRO pasar modal (OJK, BEI, KSEI, KPEI, SIPF), bank RDN rekanan (Bank Mandiri / BCA / Bank MAS), serta instansi pemerintah yang berwenang sesuai ketentuan perundang-undangan.",
         },
         {
           title: "5. Hak-Hak Subjek Data Pribadi",

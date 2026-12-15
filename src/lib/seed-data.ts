@@ -469,3 +469,145 @@ Combining fundamental analysis for company selection with technical analysis for
     published_at: "2023-04-15",
   },
 ];
+
+// Kalender Libur Bursa Efek Indonesia Tahun 2026
+// Sumber: Pengumuman BEI No. Peng-00171/BEI.POP/09-2025
+export const SEED_EXCHANGE_HOLIDAYS: Array<{
+  holiday_date: string;
+  title_id: string;
+  title_en: string;
+  category: "national" | "joint";
+}> = [
+  {
+    holiday_date: "2026-01-01",
+    title_id: "Tahun Baru 2026 Masehi",
+    title_en: "New Year's Day 2026",
+    category: "national",
+  },
+  {
+    holiday_date: "2026-01-16",
+    title_id: "Isra Mikraj Nabi Muhammad SAW",
+    title_en: "Ascension of Prophet Muhammad SAW",
+    category: "national",
+  },
+  {
+    holiday_date: "2026-02-16",
+    title_id: "Cuti Bersama Tahun Baru Imlek 2577 Kongzili",
+    title_en: "Chinese New Year 2577 Joint Leave",
+    category: "joint",
+  },
+  {
+    holiday_date: "2026-02-17",
+    title_id: "Tahun Baru Imlek 2577 Kongzili",
+    title_en: "Chinese New Year 2577",
+    category: "national",
+  },
+  {
+    holiday_date: "2026-03-18",
+    title_id: "Cuti Bersama Hari Suci Nyepi (Tahun Baru Saka 1948)",
+    title_en: "Nyepi Day (Saka New Year 1948) Joint Leave",
+    category: "joint",
+  },
+  {
+    holiday_date: "2026-03-19",
+    title_id: "Hari Suci Nyepi (Tahun Baru Saka 1948)",
+    title_en: "Nyepi Day (Saka New Year 1948)",
+    category: "national",
+  },
+  {
+    holiday_date: "2026-03-20",
+    title_id: "Cuti Bersama Idulfitri 1447 Hijriah",
+    title_en: "Eid al-Fitr 1447 H Joint Leave",
+    category: "joint",
+  },
+  {
+    holiday_date: "2026-03-23",
+    title_id: "Cuti Bersama Idulfitri 1447 Hijriah",
+    title_en: "Eid al-Fitr 1447 H Joint Leave",
+    category: "joint",
+  },
+  {
+    holiday_date: "2026-03-24",
+    title_id: "Cuti Bersama Idulfitri 1447 Hijriah",
+    title_en: "Eid al-Fitr 1447 H Joint Leave",
+    category: "joint",
+  },
+  {
+    holiday_date: "2026-04-03",
+    title_id: "Wafat Yesus Kristus",
+    title_en: "Good Friday",
+    category: "national",
+  },
+  {
+    holiday_date: "2026-05-01",
+    title_id: "Hari Buruh Internasional",
+    title_en: "International Labor Day",
+    category: "national",
+  },
+  {
+    holiday_date: "2026-05-14",
+    title_id: "Kenaikan Yesus Kristus",
+    title_en: "Ascension Day of Jesus Christ",
+    category: "national",
+  },
+  {
+    holiday_date: "2026-05-15",
+    title_id: "Cuti Bersama Kenaikan Yesus Kristus",
+    title_en: "Ascension Day Joint Leave",
+    category: "joint",
+  },
+  {
+    holiday_date: "2026-05-27",
+    title_id: "Hari Raya Iduladha 1447 Hijriah",
+    title_en: "Eid al-Adha 1447 H",
+    category: "national",
+  },
+  {
+    holiday_date: "2026-05-28",
+    title_id: "Cuti Bersama Hari Raya Iduladha 1447 Hijriah",
+    title_en: "Eid al-Adha 1447 H Joint Leave",
+    category: "joint",
+  },
+  {
+    holiday_date: "2026-06-01",
+    title_id: "Hari Lahir Pancasila",
+    title_en: "Pancasila Day",
+    category: "national",
+  },
+  {
+    holiday_date: "2026-06-16",
+    title_id: "1 Muharam Tahun Baru Islam 1448 Hijriah",
+    title_en: "Islamic New Year 1448 H",
+    category: "national",
+  },
+  {
+    holiday_date: "2026-08-17",
+    title_id: "Proklamasi Kemerdekaan Republik Indonesia",
+    title_en: "Indonesian Independence Day",
+    category: "national",
+  },
+  {
+    holiday_date: "2026-09-28",
+    title_id: "Maulid Nabi Muhammad SAW",
+    title_en: "Birthday of Prophet Muhammad SAW",
+    category: "national",
+  },
+  {
+    holiday_date: "2026-12-24",
+    title_id: "Cuti Bersama Kelahiran Yesus Kristus (Natal)",
+    title_en: "Christmas Joint Leave",
+    category: "joint",
+  },
+  {
+    holiday_date: "2026-12-25",
+    title_id: "Kelahiran Yesus Kristus (Hari Raya Natal)",
+    title_en: "Christmas Day",
+    category: "national",
+  },
+  {
+    holiday_date: "2026-12-31",
+    title_id: "Libur Bursa Akhir Tahun",
+    title_en: "Year-End Exchange Holiday",
+    category: "joint",
+  },
+];

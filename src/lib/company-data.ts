@@ -225,6 +225,13 @@ export const REGULATORS = [
     logo: "/images/regulators/kpei.webp",
   },
   {
+    code: "KSEI",
+    nameId: "Kustodian Sentral Efek Indonesia",
+    nameEn: "Indonesian Central Securities Depository (KSEI)",
+    url: "https://www.ksei.co.id/id",
+    logo: "/images/regulators/ksei.png",
+  },
+  {
     code: "SIPF",
     nameId: "Indonesia SIPF",
     nameEn: "Securities Investor Protection Fund (SIPF)",

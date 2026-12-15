@@ -2,6 +2,7 @@ import { getDb } from "./db";
 import type {
   DocumentCategory,
   DocumentItem,
+  ExchangeHolidayItem,
   NoticeItem,
   PostCategory,
   PostItem,
@@ -90,5 +91,51 @@ export function getActiveNotices(): NoticeItem[] {
   const db = getDb();
   return toPlainList<NoticeItem>(
     db.prepare("SELECT * FROM notices WHERE active = 1 ORDER BY id DESC").all()
+  );
+}
+
+export function getJakartaTodayIso(): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const y = parts.find((p) => p.type === "year")?.value ?? "2026";
+  const m = parts.find((p) => p.type === "month")?.value ?? "01";
+  const d = parts.find((p) => p.type === "day")?.value ?? "01";
+  return `${y}-${m}-${d}`;
+}
+
+export function getExchangeHolidays(year?: number): ExchangeHolidayItem[] {
+  const db = getDb();
+  if (year && Number.isInteger(year)) {
+    return toPlainList<ExchangeHolidayItem>(
+      db
+        .prepare(
+          "SELECT * FROM exchange_holidays WHERE substr(holiday_date, 1, 4) = ? ORDER BY holiday_date ASC"
+        )
+        .all(String(year))
+    );
+  }
+  return toPlainList<ExchangeHolidayItem>(
+    db
+      .prepare("SELECT * FROM exchange_holidays ORDER BY holiday_date ASC")
+      .all()
+  );
+}
+
+export function getUpcomingExchangeHolidays(
+  fromDateIso?: string,
+  limit = 3
+): ExchangeHolidayItem[] {
+  const db = getDb();
+  const baseDate = fromDateIso || getJakartaTodayIso();
+  return toPlainList<ExchangeHolidayItem>(
+    db
+      .prepare(
+        "SELECT * FROM exchange_holidays WHERE holiday_date >= ? ORDER BY holiday_date ASC LIMIT ?"
+      )
+      .all(baseDate, limit)
   );
 }

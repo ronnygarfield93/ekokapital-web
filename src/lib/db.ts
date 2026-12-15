@@ -5,6 +5,7 @@ import type { DatabaseSync as DatabaseSyncType } from "node:sqlite";
 import { hashPassword } from "./security";
 import {
   SEED_DOCUMENTS,
+  SEED_EXCHANGE_HOLIDAYS,
   SEED_NOTICES,
   SEED_POSTS,
   SEED_WPPE_STAFF,
@@ -184,11 +185,22 @@ function initSchema(db: DatabaseSyncType) {
       expires_at INTEGER NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS exchange_holidays (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      holiday_date TEXT NOT NULL UNIQUE,
+      title_id TEXT NOT NULL,
+      title_en TEXT NOT NULL,
+      category TEXT NOT NULL DEFAULT 'national',
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     CREATE INDEX IF NOT EXISTS idx_posts_category_pub ON posts(category, published, published_at DESC);
     CREATE INDEX IF NOT EXISTS idx_documents_category_year ON documents(category, published, year DESC);
     CREATE INDEX IF NOT EXISTS idx_submissions_type_status ON submissions(type, status, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions(token_hash);
     CREATE INDEX IF NOT EXISTS idx_rate_limits_key_time ON rate_limits(rate_key, created_at);
+    CREATE INDEX IF NOT EXISTS idx_exchange_holidays_date ON exchange_holidays(holiday_date ASC);
   `);
 
   // Safe schema migration for existing SQLite databases
@@ -400,6 +412,21 @@ function seedInitialData(db: DatabaseSyncType) {
         n.cta_url ?? null,
         n.show_as_modal ? 1 : 0
       );
+    }
+  }
+
+  // 6. Seed official IDX exchange holidays (auto-backfills existing DBs once)
+  const holidayCount = db
+    .prepare("SELECT COUNT(*) as c FROM exchange_holidays")
+    .get() as { c: number };
+  if (holidayCount.c === 0) {
+    const stmt = db.prepare(`
+      INSERT OR IGNORE INTO exchange_holidays (
+        holiday_date, title_id, title_en, category
+      ) VALUES (?, ?, ?, ?)
+    `);
+    for (const h of SEED_EXCHANGE_HOLIDAYS) {
+      stmt.run(h.holiday_date, h.title_id, h.title_en, h.category);
     }
   }
 }

@@ -106,6 +106,7 @@ export function SiteHeader({ lang }: SiteHeaderProps) {
         { label: t.nav.openAccount, href: "/layanan/buka-rekening" },
         { label: t.nav.remoteTrading, href: "/layanan/remote-trading" },
         { label: t.nav.cashWithdraw, href: "/layanan/penarikan-dana" },
+        { label: t.nav.exchangeCalendar, href: "/layanan/kalender-bursa" },
       ],
     },
     {
