@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarDays } from "lucide-react";
 import { pickLang } from "@/lib/i18n";
@@ -11,6 +11,7 @@ interface HomeExchangeHolidayWidgetProps {
   holidays: ExchangeHolidayItem[];
   allHolidayDates: string[];
   todayIso: string;
+  serverNowMs: number;
   initialMarketOpen: boolean;
   lang: Lang;
 }
@@ -83,20 +84,26 @@ export function HomeExchangeHolidayWidget({
   holidays,
   allHolidayDates,
   todayIso,
+  serverNowMs,
   initialMarketOpen,
   lang,
 }: HomeExchangeHolidayWidgetProps) {
   const isEn = lang === "en";
   const [marketOpen, setMarketOpen] = useState<boolean>(initialMarketOpen);
+  const clockOffsetRef = useRef<number | null>(null);
 
   useEffect(() => {
+    if (clockOffsetRef.current === null) {
+      clockOffsetRef.current = serverNowMs - Date.now();
+    }
     const updateStatus = () => {
-      setMarketOpen(isIdxMarketOpen(allHolidayDates, new Date()));
+      const syncedNow = new Date(Date.now() + (clockOffsetRef.current ?? 0));
+      setMarketOpen(isIdxMarketOpen(allHolidayDates, syncedNow));
     };
     updateStatus();
     const timer = setInterval(updateStatus, 30_000);
     return () => clearInterval(timer);
-  }, [allHolidayDates]);
+  }, [allHolidayDates, serverNowMs]);
 
   return (
     <div className="eko-liquid-card rounded-3xl p-6 sm:p-7">

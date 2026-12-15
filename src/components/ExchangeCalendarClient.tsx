@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
   ChevronLeft,
@@ -15,6 +15,7 @@ import type { ExchangeHolidayItem, Lang } from "@/lib/types";
 interface ExchangeCalendarClientProps {
   holidays: ExchangeHolidayItem[];
   todayIso: string;
+  serverNowMs: number;
   initialMarketOpen: boolean;
   lang: Lang;
 }
@@ -109,20 +110,28 @@ function getDayOfWeek(y: number, m: number, d: number): number {
 export function ExchangeCalendarClient({
   holidays,
   todayIso,
+  serverNowMs,
   initialMarketOpen,
   lang,
 }: ExchangeCalendarClientProps) {
   const isEn = lang === "en";
   const todayParts = parseIsoParts(todayIso);
   const [marketOpen, setMarketOpen] = useState<boolean>(initialMarketOpen);
+  const clockOffsetRef = useRef<number | null>(null);
 
   useEffect(() => {
+    if (clockOffsetRef.current === null) {
+      clockOffsetRef.current = serverNowMs - Date.now();
+    }
     const holidayDates = holidays.map((h) => h.holiday_date);
-    const sync = () => setMarketOpen(isIdxMarketOpen(holidayDates, new Date()));
+    const sync = () => {
+      const syncedNow = new Date(Date.now() + (clockOffsetRef.current ?? 0));
+      setMarketOpen(isIdxMarketOpen(holidayDates, syncedNow));
+    };
     sync();
     const timer = setInterval(sync, 30_000);
     return () => clearInterval(timer);
-  }, [holidays]);
+  }, [holidays, serverNowMs]);
 
   const availableYears = useMemo(() => {
     const yearSet = new Set<number>([todayParts.y]);

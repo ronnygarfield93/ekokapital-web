@@ -18,10 +18,13 @@ export default async function KalenderBursaPage() {
   const lang = await getServerLang();
   const t = dictionary[lang];
   const isEn = lang === "en";
+  const serverNow = new Date();
+  const serverNowMs = serverNow.getTime();
   const holidays = getExchangeHolidays();
   const todayIso = getJakartaTodayIso();
   const initialMarketOpen = isIdxMarketOpen(
-    holidays.map((h) => h.holiday_date)
+    holidays.map((h) => h.holiday_date),
+    serverNow
   );
 
   return (
@@ -48,6 +51,7 @@ export default async function KalenderBursaPage() {
           <ExchangeCalendarClient
             holidays={holidays}
             todayIso={todayIso}
+            serverNowMs={serverNowMs}
             initialMarketOpen={initialMarketOpen}
             lang={lang}
           />

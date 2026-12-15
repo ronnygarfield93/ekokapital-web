@@ -42,10 +42,12 @@ export default async function HomePage() {
   const isEn = lang === "en";
   const latestPosts = getPublishedPosts({ limit: 3 });
   const wppeCount = getActiveWppeStaff().length;
+  const serverNow = new Date();
+  const serverNowMs = serverNow.getTime();
   const todayIso = getJakartaTodayIso();
   const allHolidayDates = getExchangeHolidays().map((h) => h.holiday_date);
   const upcomingHolidays = getUpcomingExchangeHolidays(todayIso, 3);
-  const initialMarketOpen = isIdxMarketOpen(allHolidayDates);
+  const initialMarketOpen = isIdxMarketOpen(allHolidayDates, serverNow);
 
   const services = [
     {
@@ -550,6 +552,7 @@ export default async function HomePage() {
               holidays={upcomingHolidays}
               allHolidayDates={allHolidayDates}
               todayIso={todayIso}
+              serverNowMs={serverNowMs}
               initialMarketOpen={initialMarketOpen}
               lang={lang}
             />
