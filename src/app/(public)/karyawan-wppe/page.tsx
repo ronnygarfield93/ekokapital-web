@@ -4,6 +4,8 @@ import { dictionary, pickLang } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
 import { getActiveWppeStaff } from "@/lib/queries";
 
+export const dynamic = "force-dynamic";
+
 export default async function KaryawanWppePage() {
   const lang = await getServerLang();
   const t = dictionary[lang];
@@ -66,7 +68,11 @@ export default async function KaryawanWppePage() {
                       </span>
                     </td>
                     <td className="px-6 py-4 font-mono text-xs text-slate-700">
-                      {person.license_number}
+                      {person.license_number?.trim() ? (
+                        person.license_number
+                      ) : (
+                        <span className="text-slate-400">-</span>
+                      )}
                     </td>
                     <td className="px-6 py-4 text-slate-700">
                       {pickLang(lang, person.position_id, person.position_en)}

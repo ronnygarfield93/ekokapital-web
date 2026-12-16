@@ -109,7 +109,11 @@ export function AdminDashboardClient({
   const [docRemoveFile, setDocRemoveFile] = useState(false);
 
   // WPPE form state
+  const wppeFormRef = useRef<HTMLFormElement | null>(null);
+  const [editingWppeId, setEditingWppeId] = useState<number | null>(null);
+  const [wppeSaving, setWppeSaving] = useState(false);
   const [wppeName, setWppeName] = useState("");
+  const [wppeLicenseType, setWppeLicenseType] = useState("WPPE");
   const [wppeLicense, setWppeLicense] = useState("");
   const [wppePosId, setWppePosId] = useState("Equity Sales");
   const [wppePosEn, setWppePosEn] = useState("Equity Sales");
@@ -631,31 +635,75 @@ export function AdminDashboardClient({
     loadAll();
   };
 
-  const handleCreateWppe = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = await fetch("/api/admin/wppe", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: wppeName,
-        license_type: "WPPE",
-        license_number: wppeLicense,
-        position_id: wppePosId,
-        position_en: wppePosEn || wppePosId,
-        active: true,
-      }),
-    });
-    const j = await res.json();
-    if (!res.ok) return flash(j.error || "Gagal menambah karyawan WPPE.", true);
+  const resetWppeForm = () => {
+    setEditingWppeId(null);
     setWppeName("");
+    setWppeLicenseType("WPPE");
     setWppeLicense("");
-    flash("Karyawan WPPE ditambahkan!");
-    loadAll();
+    setWppePosId("Equity Sales");
+    setWppePosEn("Equity Sales");
+  };
+
+  const startEditWppe = (s: WppeStaffItem) => {
+    setEditingWppeId(s.id);
+    setWppeName(s.name);
+    setWppeLicenseType(s.license_type || "WPPE");
+    setWppeLicense(s.license_number === "-" ? "" : s.license_number || "");
+    setWppePosId(s.position_id || "");
+    setWppePosEn(s.position_en || "");
+    setStatusMsg(null);
+    setErrorMsg(null);
+    wppeFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const handleSaveWppe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setWppeSaving(true);
+    try {
+      const isEdit = editingWppeId !== null;
+      const res = await fetch("/api/admin/wppe", {
+        method: isEdit ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...(isEdit ? { id: editingWppeId } : {}),
+          name: wppeName,
+          license_type: wppeLicenseType.trim() || "WPPE",
+          license_number: wppeLicense.trim(),
+          position_id: wppePosId,
+          position_en: wppePosEn.trim() || wppePosId,
+          active: true,
+        }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return flash(
+          j.error ||
+            (isEdit
+              ? "Gagal memperbarui data karyawan WPPE."
+              : "Gagal menambah karyawan WPPE."),
+          true
+        );
+      }
+      resetWppeForm();
+      flash(
+        isEdit
+          ? "Data karyawan WPPE berhasil diperbarui!"
+          : "Karyawan WPPE ditambahkan!"
+      );
+      loadAll();
+    } catch {
+      flash("Tidak dapat terhubung ke server.", true);
+    } finally {
+      setWppeSaving(false);
+    }
   };
 
   const handleDeleteWppe = async (id: number) => {
     if (!confirm("Hapus data karyawan WPPE ini?")) return;
     await fetch(`/api/admin/wppe?id=${id}`, { method: "DELETE" });
+    if (editingWppeId === id) {
+      resetWppeForm();
+    }
     flash("Data WPPE dihapus.");
     loadAll();
   };
@@ -1737,51 +1785,118 @@ export function AdminDashboardClient({
             {tab === "wppe" && (
               <div className="space-y-6">
                 <form
-                  onSubmit={handleCreateWppe}
+                  ref={wppeFormRef}
+                  onSubmit={handleSaveWppe}
                   className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
                 >
-                  <h2 className="text-lg font-bold text-navy-900">
-                    Tambah Karyawan Berizin WPPE
-                  </h2>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <input
-                      type="text"
-                      required
-                      value={wppeName}
-                      onChange={(e) => setWppeName(e.target.value)}
-                      placeholder="Nama Lengkap *"
-                      className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                    />
-                    <input
-                      type="text"
-                      required
-                      value={wppeLicense}
-                      onChange={(e) => setWppeLicense(e.target.value)}
-                      placeholder="Nomor Izin OJK (KEP-...) *"
-                      className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                    />
-                    <input
-                      type="text"
-                      required
-                      value={wppePosId}
-                      onChange={(e) => setWppePosId(e.target.value)}
-                      placeholder="Jabatan (ID)"
-                      className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                    />
-                    <input
-                      type="text"
-                      value={wppePosEn}
-                      onChange={(e) => setWppePosEn(e.target.value)}
-                      placeholder="Position (EN)"
-                      className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                    />
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="flex items-center gap-2 text-lg font-bold text-navy-900">
+                      {editingWppeId !== null ? (
+                        <Pencil className="h-4 w-4 text-gold-600" />
+                      ) : (
+                        <Plus className="h-4 w-4 text-gold-600" />
+                      )}
+                      {editingWppeId !== null
+                        ? "Edit Data Karyawan Berizin WPPE"
+                        : "Tambah Karyawan Berizin WPPE"}
+                    </h2>
+                    {editingWppeId !== null && (
+                      <button
+                        type="button"
+                        onClick={resetWppeForm}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                        Batal Edit
+                      </button>
+                    )}
                   </div>
-                  <button
-                    type="submit"
-                    className="rounded-xl bg-navy-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-navy-700"
-                  >
-                    Tambah WPPE
-                  </button>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-600">
+                        Nama Lengkap *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={wppeName}
+                        onChange={(e) => setWppeName(e.target.value)}
+                        placeholder="Nama Lengkap *"
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-600">
+                        Jenis Izin
+                      </label>
+                      <input
+                        type="text"
+                        value={wppeLicenseType}
+                        onChange={(e) => setWppeLicenseType(e.target.value)}
+                        placeholder="WPPE"
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="mb-1 block text-xs font-semibold text-slate-600">
+                        Nomor Izin OJK (Opsional — boleh dikosongkan)
+                      </label>
+                      <input
+                        type="text"
+                        value={wppeLicense}
+                        onChange={(e) => setWppeLicense(e.target.value)}
+                        placeholder="Contoh: KEP-... (kosongkan jika tidak ditampilkan)"
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-600">
+                        Jabatan (ID) *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={wppePosId}
+                        onChange={(e) => setWppePosId(e.target.value)}
+                        placeholder="Jabatan (ID)"
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-600">
+                        Position (EN — Opsional)
+                      </label>
+                      <input
+                        type="text"
+                        value={wppePosEn}
+                        onChange={(e) => setWppePosEn(e.target.value)}
+                        placeholder="Position (EN)"
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="submit"
+                      disabled={wppeSaving}
+                      className="rounded-xl bg-navy-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-navy-700 disabled:opacity-60"
+                    >
+                      {wppeSaving
+                        ? "Menyimpan..."
+                        : editingWppeId !== null
+                          ? "Simpan Perubahan"
+                          : "Tambah WPPE"}
+                    </button>
+                    {editingWppeId !== null && (
+                      <button
+                        type="button"
+                        onClick={resetWppeForm}
+                        className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        Batal
+                      </button>
+                    )}
+                  </div>
                 </form>
 
                 <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -1789,26 +1904,61 @@ export function AdminDashboardClient({
                     Daftar Karyawan WPPE ({wppe.length})
                   </h3>
                   <div className="mt-4 divide-y divide-slate-100">
-                    {wppe.map((s) => (
-                      <div
-                        key={s.id}
-                        className="flex items-center justify-between gap-4 py-3 text-sm"
-                      >
-                        <div>
-                          <p className="font-bold text-navy-900">{s.name}</p>
-                          <p className="font-mono text-xs text-slate-500">
-                            {s.license_number} • {s.position_id}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteWppe(s.id)}
-                          className="rounded-lg p-2 text-red-600 hover:bg-red-50"
+                    {wppe.map((s) => {
+                      const hasLic = Boolean(
+                        s.license_number &&
+                          s.license_number.trim() &&
+                          s.license_number.trim() !== "-"
+                      );
+                      const isEditing = editingWppeId === s.id;
+                      return (
+                        <div
+                          key={s.id}
+                          className={`flex flex-wrap items-center justify-between gap-4 rounded-xl px-2 py-3 text-sm transition ${
+                            isEditing ? "bg-gold-50/70 ring-1 ring-gold-300" : ""
+                          }`}
                         >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    ))}
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="font-bold text-navy-900">{s.name}</p>
+                              <span className="rounded-full bg-navy-50 px-2 py-0.5 text-[11px] font-bold text-navy-700">
+                                {s.license_type || "WPPE"}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 text-xs text-slate-500">
+                              {hasLic ? (
+                                <>
+                                  <span className="font-mono">{s.license_number}</span> •{" "}
+                                </>
+                              ) : (
+                                <span className="italic text-slate-400">
+                                  Tanpa nomor izin •{" "}
+                                </span>
+                              )}
+                              {s.position_id}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => startEditWppe(s)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-navy-200 bg-navy-50/60 px-3 py-1.5 text-xs font-semibold text-navy-800 hover:bg-navy-100"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteWppe(s.id)}
+                              className="rounded-lg p-2 text-red-600 hover:bg-red-50"
+                              title="Hapus"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
