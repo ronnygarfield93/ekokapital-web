@@ -139,3 +139,31 @@ export function getUpcomingExchangeHolidays(
       .all(baseDate, limit)
   );
 }
+
+export const DEFAULT_ORG_STRUCTURE_IMAGE = "/images/struktur-organisasi.jpg";
+
+export function getOrgStructureSetting(): {
+  imageUrl: string;
+  isCustom: boolean;
+  updatedAt: string | null;
+} {
+  const db = getDb();
+  const row = db
+    .prepare(
+      "SELECT setting_value, updated_at FROM site_settings WHERE setting_key = 'org_structure_image'"
+    )
+    .get() as { setting_value: string; updated_at: string } | undefined;
+
+  if (row?.setting_value && row.setting_value.trim()) {
+    return {
+      imageUrl: row.setting_value.trim(),
+      isCustom: true,
+      updatedAt: row.updated_at ?? null,
+    };
+  }
+  return {
+    imageUrl: DEFAULT_ORG_STRUCTURE_IMAGE,
+    isCustom: false,
+    updatedAt: null,
+  };
+}

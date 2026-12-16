@@ -16,6 +16,7 @@ import {
   KeyRound,
   LayoutDashboard,
   LogOut,
+  Network,
   Pencil,
   Plus,
   RefreshCw,
@@ -47,6 +48,7 @@ type TabKey =
   | "posts"
   | "documents"
   | "wppe"
+  | "org_structure"
   | "notices"
   | "holidays"
   | "submissions"
@@ -110,13 +112,19 @@ export function AdminDashboardClient({
 
   // WPPE form state
   const wppeFormRef = useRef<HTMLFormElement | null>(null);
+  const wppeFileInputRef = useRef<HTMLInputElement | null>(null);
   const [editingWppeId, setEditingWppeId] = useState<number | null>(null);
   const [wppeSaving, setWppeSaving] = useState(false);
+  const [wppeError, setWppeError] = useState<string | null>(null);
   const [wppeName, setWppeName] = useState("");
   const [wppeLicenseType, setWppeLicenseType] = useState("WPPE");
   const [wppeLicense, setWppeLicense] = useState("");
   const [wppePosId, setWppePosId] = useState("Equity Sales");
   const [wppePosEn, setWppePosEn] = useState("Equity Sales");
+  const [wppeCurrentPhotoUrl, setWppeCurrentPhotoUrl] = useState<string | null>(null);
+  const [wppePhotoFile, setWppePhotoFile] = useState<File | null>(null);
+  const [wppePhotoPreviewUrl, setWppePhotoPreviewUrl] = useState<string | null>(null);
+  const [wppeRemovePhoto, setWppeRemovePhoto] = useState(false);
 
   // Notice form state
   const noticeFormRef = useRef<HTMLFormElement | null>(null);
@@ -149,6 +157,16 @@ export function AdminDashboardClient({
   const [holidayFilterYear, setHolidayFilterYear] = useState<string>("all");
   const [holidaySaving, setHolidaySaving] = useState(false);
 
+  // Org structure chart state
+  const orgFileInputRef = useRef<HTMLInputElement | null>(null);
+  const [orgImageUrl, setOrgImageUrl] = useState("/images/struktur-organisasi.jpg");
+  const [orgIsCustom, setOrgIsCustom] = useState(false);
+  const [orgUpdatedAt, setOrgUpdatedAt] = useState<string | null>(null);
+  const [orgSelectedFile, setOrgSelectedFile] = useState<File | null>(null);
+  const [orgPreviewUrl, setOrgPreviewUrl] = useState<string | null>(null);
+  const [orgSaving, setOrgSaving] = useState(false);
+  const [orgError, setOrgError] = useState<string | null>(null);
+
   // Password form state
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -179,12 +197,13 @@ export function AdminDashboardClient({
   };
 
   const loadAll = useCallback(async () => {
-    const [pRes, dRes, wRes, nRes, hRes, sRes, lRes, tRes] = await Promise.all([
+    const [pRes, dRes, wRes, nRes, hRes, oRes, sRes, lRes, tRes] = await Promise.all([
       fetch("/api/admin/posts"),
       fetch("/api/admin/documents"),
       fetch("/api/admin/wppe"),
       fetch("/api/admin/notices"),
       fetch("/api/admin/holidays"),
+      fetch("/api/admin/org-structure"),
       fetch("/api/admin/submissions"),
       fetch("/api/admin/audit-logs"),
       fetch("/api/admin/2fa"),
@@ -195,12 +214,13 @@ export function AdminDashboardClient({
       return;
     }
 
-    const [pJ, dJ, wJ, nJ, hJ, sJ, lJ, tJ] = await Promise.all([
+    const [pJ, dJ, wJ, nJ, hJ, oJ, sJ, lJ, tJ] = await Promise.all([
       pRes.json(),
       dRes.json(),
       wRes.json(),
       nRes.json(),
       hRes.ok ? hRes.json() : Promise.resolve({ holidays: [] }),
+      oRes.ok ? oRes.json() : Promise.resolve(null),
       sRes.json(),
       lRes.json(),
       tRes.ok ? tRes.json() : Promise.resolve(null),
@@ -211,6 +231,11 @@ export function AdminDashboardClient({
     setWppe(wJ.staff || []);
     setNotices(nJ.notices || []);
     setHolidays(hJ.holidays || []);
+    if (oJ?.image_url) {
+      setOrgImageUrl(oJ.image_url);
+      setOrgIsCustom(Boolean(oJ.is_custom));
+      setOrgUpdatedAt(oJ.updated_at || null);
+    }
     setSubmissions(sJ.submissions || []);
     setAuditLogs(lJ.logs || []);
     if (tJ) {
@@ -642,6 +667,29 @@ export function AdminDashboardClient({
     setWppeLicense("");
     setWppePosId("Equity Sales");
     setWppePosEn("Equity Sales");
+    setWppeCurrentPhotoUrl(null);
+    setWppeRemovePhoto(false);
+    setWppeError(null);
+    if (wppePhotoPreviewUrl) {
+      URL.revokeObjectURL(wppePhotoPreviewUrl);
+    }
+    setWppePhotoFile(null);
+    setWppePhotoPreviewUrl(null);
+    if (wppeFileInputRef.current) {
+      wppeFileInputRef.current.value = "";
+    }
+  };
+
+  const handleWppePhotoFileChange = (file: File | null) => {
+    setWppeError(null);
+    if (wppePhotoPreviewUrl) {
+      URL.revokeObjectURL(wppePhotoPreviewUrl);
+    }
+    setWppePhotoFile(file);
+    setWppePhotoPreviewUrl(file ? URL.createObjectURL(file) : null);
+    if (file) {
+      setWppeRemovePhoto(false);
+    }
   };
 
   const startEditWppe = (s: WppeStaffItem) => {
@@ -651,6 +699,17 @@ export function AdminDashboardClient({
     setWppeLicense(s.license_number === "-" ? "" : s.license_number || "");
     setWppePosId(s.position_id || "");
     setWppePosEn(s.position_en || "");
+    setWppeCurrentPhotoUrl(s.photo_url || null);
+    setWppeRemovePhoto(false);
+    setWppeError(null);
+    if (wppePhotoPreviewUrl) {
+      URL.revokeObjectURL(wppePhotoPreviewUrl);
+    }
+    setWppePhotoFile(null);
+    setWppePhotoPreviewUrl(null);
+    if (wppeFileInputRef.current) {
+      wppeFileInputRef.current.value = "";
+    }
     setStatusMsg(null);
     setErrorMsg(null);
     wppeFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -658,31 +717,45 @@ export function AdminDashboardClient({
 
   const handleSaveWppe = async (e: React.FormEvent) => {
     e.preventDefault();
+    setWppeError(null);
+    if (wppePhotoFile && wppePhotoFile.size > uploadLimits.maxImageMb * 1024 * 1024) {
+      const msg = `Ukuran foto melebihi batas maksimal ${uploadLimits.maxImageMb} MB.`;
+      setWppeError(msg);
+      return flash(msg, true);
+    }
     setWppeSaving(true);
     try {
       const isEdit = editingWppeId !== null;
-      const res = await fetch("/api/admin/wppe", {
-        method: isEdit ? "PUT" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...(isEdit ? { id: editingWppeId } : {}),
-          name: wppeName,
-          license_type: wppeLicenseType.trim() || "WPPE",
-          license_number: wppeLicense.trim(),
-          position_id: wppePosId,
-          position_en: wppePosEn.trim() || wppePosId,
-          active: true,
-        }),
-      });
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        return flash(
-          j.error ||
-            (isEdit
-              ? "Gagal memperbarui data karyawan WPPE."
-              : "Gagal menambah karyawan WPPE."),
-          true
-        );
+      const fd = new FormData();
+      if (isEdit) {
+        fd.append("_method", "PUT");
+        fd.append("id", String(editingWppeId));
+      }
+      fd.append("name", wppeName);
+      fd.append("license_type", wppeLicenseType.trim() || "WPPE");
+      fd.append("license_number", wppeLicense.trim());
+      fd.append("position_id", wppePosId);
+      fd.append("position_en", wppePosEn.trim() || wppePosId);
+      fd.append("active", "true");
+      if (wppePhotoFile) {
+        fd.append("file", wppePhotoFile);
+      } else if (wppeRemovePhoto) {
+        fd.append("remove_photo", "true");
+      }
+
+      const result = await uploadFormDataWithProgress(
+        "/api/admin/wppe",
+        "POST",
+        fd
+      );
+      if (!result.ok) {
+        const msg =
+          result.errorMessage ||
+          (isEdit
+            ? "Gagal memperbarui data karyawan WPPE."
+            : "Gagal menambah karyawan WPPE.");
+        setWppeError(msg);
+        return flash(msg, true);
       }
       resetWppeForm();
       flash(
@@ -692,7 +765,9 @@ export function AdminDashboardClient({
       );
       loadAll();
     } catch {
-      flash("Tidak dapat terhubung ke server.", true);
+      const msg = "Tidak dapat terhubung ke server.";
+      setWppeError(msg);
+      flash(msg, true);
     } finally {
       setWppeSaving(false);
     }
@@ -905,6 +980,91 @@ export function AdminDashboardClient({
     loadAll();
   };
 
+  const handleOrgFileChange = (file: File | null) => {
+    setOrgError(null);
+    if (orgPreviewUrl) {
+      URL.revokeObjectURL(orgPreviewUrl);
+    }
+    setOrgSelectedFile(file);
+    setOrgPreviewUrl(file ? URL.createObjectURL(file) : null);
+  };
+
+  const handleUploadOrgStructure = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!orgSelectedFile) {
+      setOrgError("Pilih file gambar Struktur Organisasi terlebih dahulu.");
+      return;
+    }
+    if (orgSelectedFile.size > uploadLimits.maxImageMb * 1024 * 1024) {
+      const msg = `Ukuran gambar melebihi batas maksimal ${uploadLimits.maxImageMb} MB.`;
+      setOrgError(msg);
+      flash(msg, true);
+      return;
+    }
+
+    setOrgSaving(true);
+    setOrgError(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", orgSelectedFile);
+      const result = await uploadFormDataWithProgress(
+        "/api/admin/org-structure",
+        "POST",
+        fd
+      );
+      if (!result.ok) {
+        const msg =
+          result.errorMessage || "Gagal mengunggah gambar Struktur Organisasi.";
+        setOrgError(msg);
+        flash(msg, true);
+        return;
+      }
+      if (orgPreviewUrl) {
+        URL.revokeObjectURL(orgPreviewUrl);
+      }
+      setOrgSelectedFile(null);
+      setOrgPreviewUrl(null);
+      if (orgFileInputRef.current) {
+        orgFileInputRef.current.value = "";
+      }
+      flash("Gambar Struktur Organisasi berhasil diperbarui!");
+      loadAll();
+    } catch {
+      const msg = "Terjadi kesalahan saat mengunggah gambar Struktur Organisasi.";
+      setOrgError(msg);
+      flash(msg, true);
+    } finally {
+      setOrgSaving(false);
+    }
+  };
+
+  const handleResetOrgStructure = async () => {
+    if (
+      !confirm(
+        "Kembalikan gambar Struktur Organisasi ke gambar bawaan awal? Gambar yang diunggah sebelumnya akan dihapus."
+      )
+    ) {
+      return;
+    }
+    setOrgSaving(true);
+    setOrgError(null);
+    try {
+      const res = await fetch("/api/admin/org-structure", { method: "DELETE" });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = j.error || "Gagal mereset gambar Struktur Organisasi.";
+        setOrgError(msg);
+        return flash(msg, true);
+      }
+      flash("Struktur Organisasi dikembalikan ke gambar bawaan.");
+      loadAll();
+    } catch {
+      flash("Tidak dapat terhubung ke server.", true);
+    } finally {
+      setOrgSaving(false);
+    }
+  };
+
   const handleUpdateSubmissionStatus = async (
     id: number,
     status: SubmissionStatus,
@@ -1066,6 +1226,7 @@ export function AdminDashboardClient({
     { key: "posts", label: "Berita & Edukasi", icon: FileText },
     { key: "documents", label: "Dokumen & Laporan PDF", icon: FileSpreadsheet },
     { key: "wppe", label: "Karyawan WPPE", icon: Users },
+    { key: "org_structure", label: "Struktur Organisasi", icon: Network },
     { key: "notices", label: "Peringatan & Banner", icon: Bell },
     { key: "holidays", label: "Kalender Libur Bursa", icon: CalendarDays },
     { key: "submissions", label: "Kotak Masuk & WBS", icon: Inbox, badge: unreadCount },
@@ -1875,6 +2036,84 @@ export function AdminDashboardClient({
                       />
                     </div>
                   </div>
+
+                  {/* Profile Photo Upload */}
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                      Foto Profil Karyawan (PNG / JPG / WebP, Maks {uploadLimits.maxImageMb} MB — Opsional)
+                    </label>
+                    <p className="mb-2 text-[11px] text-slate-500">
+                      Jika dikosongkan, kartu karyawan otomatis menampilkan avatar bawaan.
+                    </p>
+                    <input
+                      ref={wppeFileInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={(e) =>
+                        handleWppePhotoFileChange(e.target.files?.[0] ?? null)
+                      }
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                    />
+                    {wppePhotoPreviewUrl && (
+                      <div className="mt-3 flex items-center gap-3">
+                        <img
+                          src={wppePhotoPreviewUrl}
+                          alt="Pratinjau foto baru"
+                          className="h-16 w-16 rounded-2xl border border-gold-300 bg-white object-cover object-top"
+                        />
+                        <div className="text-xs">
+                          <p className="font-semibold text-emerald-700">
+                            Foto baru dipilih: {wppePhotoFile?.name}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              handleWppePhotoFileChange(null);
+                              if (wppeFileInputRef.current) {
+                                wppeFileInputRef.current.value = "";
+                              }
+                            }}
+                            className="mt-1 font-semibold text-slate-600 underline hover:text-navy-900"
+                          >
+                            Batal pilih foto
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    {wppeCurrentPhotoUrl && !wppeRemovePhoto && !wppePhotoPreviewUrl && (
+                      <div className="mt-3 flex flex-wrap items-center gap-3">
+                        <img
+                          src={wppeCurrentPhotoUrl}
+                          alt="Foto saat ini"
+                          className="h-16 w-16 rounded-2xl border border-slate-200 bg-white object-cover object-top"
+                        />
+                        <div className="space-y-1 text-xs">
+                          <p className="font-semibold text-slate-700">
+                            Foto profil saat ini terpasang
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setWppeRemovePhoto(true)}
+                            className="font-semibold text-red-600 underline hover:text-red-800"
+                          >
+                            Hapus foto (kembali ke avatar)
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    {wppeRemovePhoto && (
+                      <p className="mt-2 text-xs font-semibold text-amber-700">
+                        Foto profil akan dihapus saat perubahan disimpan (kembali ke avatar).
+                      </p>
+                    )}
+                  </div>
+
+                  {wppeError && (
+                    <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">
+                      {wppeError}
+                    </div>
+                  )}
+
                   <div className="flex flex-wrap items-center gap-3">
                     <button
                       type="submit"
@@ -1918,25 +2157,43 @@ export function AdminDashboardClient({
                             isEditing ? "bg-gold-50/70 ring-1 ring-gold-300" : ""
                           }`}
                         >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <p className="font-bold text-navy-900">{s.name}</p>
-                              <span className="rounded-full bg-navy-50 px-2 py-0.5 text-[11px] font-bold text-navy-700">
-                                {s.license_type || "WPPE"}
-                              </span>
-                            </div>
-                            <p className="mt-0.5 text-xs text-slate-500">
-                              {hasLic ? (
-                                <>
-                                  <span className="font-mono">{s.license_number}</span> •{" "}
-                                </>
-                              ) : (
-                                <span className="italic text-slate-400">
-                                  Tanpa nomor izin •{" "}
+                          <div className="flex min-w-0 flex-1 items-center gap-3">
+                            {s.photo_url ? (
+                              <img
+                                src={s.photo_url}
+                                alt={s.name}
+                                className="h-11 w-11 shrink-0 rounded-xl border border-slate-200 bg-white object-cover object-top"
+                              />
+                            ) : (
+                              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-navy-50 text-navy-700">
+                                <Users className="h-5 w-5" />
+                              </div>
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <p className="font-bold text-navy-900">{s.name}</p>
+                                <span className="rounded-full bg-navy-50 px-2 py-0.5 text-[11px] font-bold text-navy-700">
+                                  {s.license_type || "WPPE"}
                                 </span>
-                              )}
-                              {s.position_id}
-                            </p>
+                                {s.photo_url && (
+                                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                                    Ada Foto
+                                  </span>
+                                )}
+                              </div>
+                              <p className="mt-0.5 text-xs text-slate-500">
+                                {hasLic ? (
+                                  <>
+                                    <span className="font-mono">{s.license_number}</span> •{" "}
+                                  </>
+                                ) : (
+                                  <span className="italic text-slate-400">
+                                    Tanpa nomor izin •{" "}
+                                  </span>
+                                )}
+                                {s.position_id}
+                              </p>
+                            </div>
                           </div>
                           <div className="flex items-center gap-2">
                             <button
@@ -1959,6 +2216,156 @@ export function AdminDashboardClient({
                         </div>
                       );
                     })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ORG STRUCTURE */}
+            {tab === "org_structure" && (
+              <div className="space-y-6">
+                <form
+                  onSubmit={handleUploadOrgStructure}
+                  className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="flex items-center gap-2 text-lg font-bold text-navy-900">
+                        <Upload className="h-4 w-4 text-gold-600" />
+                        Perbarui Gambar Struktur Organisasi
+                      </h2>
+                      <p className="mt-1 text-xs text-slate-500">
+                        Unggah gambar bagan terbaru (PNG / JPG / WebP, maksimal{" "}
+                        {uploadLimits.maxImageMb} MB). Perubahan langsung tampil di{" "}
+                        <Link
+                          href="/struktur-organisasi"
+                          target="_blank"
+                          className="font-semibold text-navy-700 underline hover:text-gold-600"
+                        >
+                          /struktur-organisasi
+                        </Link>
+                        .
+                      </p>
+                    </div>
+                    {orgIsCustom && (
+                      <button
+                        type="button"
+                        disabled={orgSaving}
+                        onClick={handleResetOrgStructure}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-60"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        Kembalikan ke Bawaan
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                      Pilih File Gambar Struktur Organisasi (PNG / JPG / WebP) *
+                    </label>
+                    <input
+                      ref={orgFileInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={(e) =>
+                        handleOrgFileChange(e.target.files?.[0] ?? null)
+                      }
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                    />
+                    {orgSelectedFile && (
+                      <p className="mt-1.5 text-xs font-medium text-emerald-700">
+                        File dipilih: {orgSelectedFile.name} (
+                        {Math.max(1, Math.round(orgSelectedFile.size / 1024))} KB)
+                      </p>
+                    )}
+                    {orgPreviewUrl && (
+                      <div className="mt-4 space-y-2">
+                        <p className="text-xs font-semibold text-navy-800">
+                          Pratinjau Gambar Baru (belum disimpan):
+                        </p>
+                        <div className="overflow-hidden rounded-xl border border-gold-300 bg-white p-3">
+                          <img
+                            src={orgPreviewUrl}
+                            alt="Pratinjau struktur organisasi baru"
+                            className="mx-auto max-h-80 w-auto object-contain"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {orgError && (
+                    <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">
+                      {orgError}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="submit"
+                      disabled={orgSaving || !orgSelectedFile}
+                      className="rounded-xl bg-navy-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-navy-700 disabled:opacity-50"
+                    >
+                      {orgSaving
+                        ? "Mengunggah..."
+                        : "Simpan & Terbitkan Gambar"}
+                    </button>
+                    {orgSelectedFile && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleOrgFileChange(null);
+                          if (orgFileInputRef.current) {
+                            orgFileInputRef.current.value = "";
+                          }
+                        }}
+                        className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        Batal Pilih
+                      </button>
+                    )}
+                  </div>
+                </form>
+
+                <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="font-bold text-navy-900">
+                        Gambar Struktur Organisasi Aktif Saat Ini
+                      </h3>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                            orgIsCustom
+                              ? "bg-emerald-100 text-emerald-800"
+                              : "bg-slate-100 text-slate-600"
+                          }`}
+                        >
+                          {orgIsCustom ? "Gambar Unggahan Admin" : "Gambar Bawaan"}
+                        </span>
+                        {orgUpdatedAt && (
+                          <span>Diperbarui: {orgUpdatedAt} UTC</span>
+                        )}
+                      </div>
+                    </div>
+                    <a
+                      href={orgImageUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-navy-800 hover:bg-slate-50"
+                    >
+                      Buka Ukuran Penuh
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
+
+                  <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                    <img
+                      src={orgImageUrl}
+                      alt="Struktur Organisasi Aktif"
+                      className="mx-auto max-h-[520px] w-auto rounded-xl bg-white object-contain"
+                    />
                   </div>
                 </div>
               </div>

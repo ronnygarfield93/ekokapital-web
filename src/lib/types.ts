@@ -49,6 +49,7 @@ export interface WppeStaffItem {
   license_number: string;
   position_id: string;
   position_en: string;
+  photo_url?: string | null;
   active: number;
   sort_order: number;
 }

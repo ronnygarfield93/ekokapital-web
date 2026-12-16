@@ -127,6 +127,7 @@ function initSchema(db: DatabaseSyncType) {
       license_number TEXT NOT NULL DEFAULT '-',
       position_id TEXT NOT NULL DEFAULT 'Wakil Perantara Pedagang Efek',
       position_en TEXT NOT NULL DEFAULT 'Securities Broker Representative',
+      photo_url TEXT,
       active INTEGER NOT NULL DEFAULT 1,
       sort_order INTEGER NOT NULL DEFAULT 0
     );
@@ -195,6 +196,12 @@ function initSchema(db: DatabaseSyncType) {
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS site_settings (
+      setting_key TEXT PRIMARY KEY,
+      setting_value TEXT NOT NULL,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     CREATE INDEX IF NOT EXISTS idx_posts_category_pub ON posts(category, published, published_at DESC);
     CREATE INDEX IF NOT EXISTS idx_documents_category_year ON documents(category, published, year DESC);
     CREATE INDEX IF NOT EXISTS idx_submissions_type_status ON submissions(type, status, created_at DESC);
@@ -216,6 +223,13 @@ function initSchema(db: DatabaseSyncType) {
     .all() as Array<{ name: string }>;
   if (!docCols.some((c) => c.name === "original_filename")) {
     db.exec("ALTER TABLE documents ADD COLUMN original_filename TEXT;");
+  }
+
+  const wppeCols = db
+    .prepare("PRAGMA table_info(wppe_staff)")
+    .all() as Array<{ name: string }>;
+  if (!wppeCols.some((c) => c.name === "photo_url")) {
+    db.exec("ALTER TABLE wppe_staff ADD COLUMN photo_url TEXT;");
   }
 
   const adminCols = db
