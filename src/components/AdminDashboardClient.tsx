@@ -1430,7 +1430,7 @@ export function AdminDashboardClient({
                         onChange={(e) => setDocCat(e.target.value as DocumentCategory)}
                         className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                       >
-                        <option value="financial_report">Laporan Keuangan</option>
+                        <option value="financial_report">Laporan Perusahaan</option>
                         <option value="rups">RUPS</option>
                         <option value="gcg">Tata Kelola (GCG)</option>
                         <option value="form">Formulir Nasabah</option>
@@ -1459,7 +1459,7 @@ export function AdminDashboardClient({
                         required
                         value={docTitleId}
                         onChange={(e) => setDocTitleId(e.target.value)}
-                        placeholder="Laporan Keuangan Auditan Tahun 2025"
+                        placeholder="Laporan Perusahaan / Keuangan Auditan 2025"
                         className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                       />
                     </div>
@@ -1471,7 +1471,7 @@ export function AdminDashboardClient({
                         type="text"
                         value={docTitleEn}
                         onChange={(e) => setDocTitleEn(e.target.value)}
-                        placeholder="Audited Financial Statements 2025"
+                        placeholder="Corporate / Audited Financial Report 2025"
                         className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                       />
                     </div>
@@ -1594,7 +1594,7 @@ export function AdminDashboardClient({
                           ["all", "Semua"],
                           ["etop_desktop", "e-TOP Desktop"],
                           ["etop_manual", "Panduan e-TOP"],
-                          ["financial_report", "Lap. Keuangan"],
+                          ["financial_report", "Lap. Perusahaan"],
                           ["rups", "RUPS"],
                           ["gcg", "GCG"],
                           ["form", "Formulir"],
@@ -1638,7 +1638,19 @@ export function AdminDashboardClient({
                                     : "bg-gold-100 text-gold-800"
                                 }`}
                               >
-                                {d.category}
+                                {d.category === "financial_report"
+                                  ? "Laporan Perusahaan"
+                                  : d.category === "etop_desktop"
+                                    ? "e-TOP Desktop"
+                                    : d.category === "etop_manual"
+                                      ? "Panduan e-TOP"
+                                      : d.category === "rups"
+                                        ? "RUPS"
+                                        : d.category === "gcg"
+                                          ? "GCG"
+                                          : d.category === "form"
+                                            ? "Formulir"
+                                            : d.category}
                               </span>
                               {d.year && <span className="font-mono">{d.year}</span>}
                               <span className="text-slate-400">{d.file_size}</span>

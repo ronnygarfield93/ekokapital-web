@@ -9,7 +9,7 @@ import { isIdxMarketOpen } from "@/lib/idx-market-hours";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Kalender Libur Bursa (BEI) — PT Ekokapital Sekuritas",
+  title: "Kalender Libur Bursa (BEI)",
   description:
     "Jadwal resmi hari libur perdagangan, cuti bersama, dan jam perdagangan Pasar Reguler Bursa Efek Indonesia (BEI).",
 };

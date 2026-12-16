@@ -10,7 +10,8 @@
     "start": "next start --port 3000",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "reset-2fa": "node scripts/reset-2fa.mjs"
+    "reset-2fa": "node scripts/reset-2fa.mjs",
+    "reset-password": "node scripts/reset-password.mjs"
   },
   "dependencies": {
     "lenis": "^1.3.30",

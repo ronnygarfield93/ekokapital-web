@@ -129,7 +129,7 @@ export function SiteFooter({ lang }: SiteFooterProps) {
                 </Link>
               </li>
               <li>
-                <Link href="/tata-kelola/laporan-keuangan" className="transition hover:text-gold-300">
+                <Link href="/tata-kelola/laporan-perusahaan" className="transition hover:text-gold-300">
                   {t.nav.financialReports}
                 </Link>
               </li>

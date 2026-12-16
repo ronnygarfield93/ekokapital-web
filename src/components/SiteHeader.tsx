@@ -113,7 +113,7 @@ export function SiteHeader({ lang }: SiteHeaderProps) {
       key: "governance",
       label: t.nav.governance,
       items: [
-        { label: t.nav.financialReports, href: "/tata-kelola/laporan-keuangan" },
+        { label: t.nav.financialReports, href: "/tata-kelola/laporan-perusahaan" },
         { label: t.nav.rups, href: "/tata-kelola/rups" },
         { label: t.nav.gcg, href: "/tata-kelola/gcg" },
         { label: t.nav.complaints, href: "/tata-kelola/pengaduan-nasabah" },

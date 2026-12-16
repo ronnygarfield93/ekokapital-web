@@ -198,7 +198,7 @@ export default async function CompanyProfilePage() {
                   { label: t.nav.management, href: "/manajemen" },
                   { label: t.nav.orgStructure, href: "/struktur-organisasi" },
                   { label: t.nav.wppe, href: "/karyawan-wppe" },
-                  { label: t.nav.financialReports, href: "/tata-kelola/laporan-keuangan" },
+                  { label: t.nav.financialReports, href: "/tata-kelola/laporan-perusahaan" },
                 ].map((item) => (
                   <li key={item.href}>
                     <Link

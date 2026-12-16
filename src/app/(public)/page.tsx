@@ -93,9 +93,9 @@ export default async function HomePage() {
       icon: FileText,
       title: t.nav.financialReports,
       desc: isEn
-        ? "Audited annual financial statements"
-        : "Laporan keuangan auditan tahunan",
-      href: "/tata-kelola/laporan-keuangan",
+        ? "Audited financial statements, annual & corporate disclosures"
+        : "Laporan keuangan auditan, tahunan & keterbukaan informasi",
+      href: "/tata-kelola/laporan-perusahaan",
     },
     {
       icon: Scale,
