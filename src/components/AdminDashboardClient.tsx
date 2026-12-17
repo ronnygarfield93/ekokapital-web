@@ -2641,7 +2641,7 @@ export function AdminDashboardClient({
                         >
                           /layanan/kalender-bursa
                         </Link>{" "}
-                        dan widget ringkas di Beranda.
+                        dan floating kalender di pojok kanan bawah website.
                       </p>
                     </div>
                     {editingHolidayId !== null && (

@@ -409,13 +409,11 @@ export function ExchangeCalendarClient({
           </div>
 
           {/* Day-of-week Header */}
-          <div className="grid grid-cols-7 gap-1.5 text-center text-xs font-bold text-slate-500">
+          <div className="grid grid-cols-7 gap-1.5 text-center text-xs font-bold text-black">
             {dayShorts.map((d, idx) => (
               <div
                 key={d}
-                className={`py-1 ${
-                  idx === 0 ? "text-rose-600" : idx === 6 ? "text-slate-400" : ""
-                }`}
+                className={`py-1 ${idx === 0 ? "text-rose-600" : "text-black"}`}
               >
                 {d}
               </div>
@@ -450,9 +448,12 @@ export function ExchangeCalendarClient({
                   hol.category === "joint"
                     ? "border-amber-300 bg-amber-50/95 font-bold text-amber-900 hover:bg-amber-100/80"
                     : "border-rose-300 bg-rose-50/95 font-bold text-rose-800 hover:bg-rose-100/80";
+              } else if (dow === 0) {
+                cellCls =
+                  "border-slate-200/40 bg-rose-50/50 font-semibold text-rose-600";
               } else if (isWeekend) {
                 cellCls =
-                  "border-slate-200/40 bg-slate-100/60 text-slate-400";
+                  "border-slate-200/40 bg-slate-100/60 text-slate-600";
               }
 
               return (

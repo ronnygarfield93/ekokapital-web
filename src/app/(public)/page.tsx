@@ -23,16 +23,11 @@ import { getServerLang } from "@/lib/server-lang";
 import { COMPANY_INFO, MANAGEMENT } from "@/lib/company-data";
 import {
   getActiveWppeStaff,
-  getExchangeHolidays,
-  getJakartaTodayIso,
   getPublishedPosts,
-  getUpcomingExchangeHolidays,
 } from "@/lib/queries";
-import { isIdxMarketOpen } from "@/lib/idx-market-hours";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { HeroStockChartBg } from "@/components/HeroStockChartBg";
 import { GovernanceTraderBg } from "@/components/GovernanceTraderBg";
-import { HomeExchangeHolidayWidget } from "@/components/HomeExchangeHolidayWidget";
 
 export const dynamic = "force-dynamic";
 
@@ -42,12 +37,6 @@ export default async function HomePage() {
   const isEn = lang === "en";
   const latestPosts = getPublishedPosts({ limit: 3 });
   const wppeCount = getActiveWppeStaff().length;
-  const serverNow = new Date();
-  const serverNowMs = serverNow.getTime();
-  const todayIso = getJakartaTodayIso();
-  const allHolidayDates = getExchangeHolidays().map((h) => h.holiday_date);
-  const upcomingHolidays = getUpcomingExchangeHolidays(todayIso, 3);
-  const initialMarketOpen = isIdxMarketOpen(allHolidayDates, serverNow);
 
   const services = [
     {
@@ -539,24 +528,6 @@ export default async function HomePage() {
               </ScrollReveal>
             ))}
           </div>
-        </div>
-      </section>
-
-      {/* IDX EXCHANGE HOLIDAY SCHEDULE */}
-      <section className="relative overflow-hidden border-t border-white/80 py-16">
-        <div className="pointer-events-none absolute -left-20 top-4 h-64 w-64 rounded-full bg-sky-300/25 blur-3xl" />
-        <div className="pointer-events-none absolute -right-16 bottom-0 h-64 w-64 rounded-full bg-gold-300/25 blur-3xl" />
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <ScrollReveal>
-            <HomeExchangeHolidayWidget
-              holidays={upcomingHolidays}
-              allHolidayDates={allHolidayDates}
-              todayIso={todayIso}
-              serverNowMs={serverNowMs}
-              initialMarketOpen={initialMarketOpen}
-              lang={lang}
-            />
-          </ScrollReveal>
         </div>
       </section>
     </>

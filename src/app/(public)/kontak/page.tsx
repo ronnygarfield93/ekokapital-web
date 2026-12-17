@@ -48,10 +48,10 @@ export default async function KontakPage() {
                     <Phone className="h-4 w-4 shrink-0 text-gold-600" />
                     <dd>{office.phone}</dd>
                   </div>
-                  <div className="flex items-center gap-2.5">
+                  {/*<div className="flex items-center gap-2.5">
                     <Printer className="h-4 w-4 shrink-0 text-gold-600" />
                     <dd>Fax: {office.fax}</dd>
-                  </div>
+                  </div>*/}
                   <div className="flex items-center gap-2.5">
                     <Mail className="h-4 w-4 shrink-0 text-gold-600" />
                     <dd>{office.email}</dd>
