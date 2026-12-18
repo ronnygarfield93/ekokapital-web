@@ -1,17 +1,18 @@
-import type { Metadata } from "next";
 import { PageHero } from "@/components/PageHero";
 import { CorporateReportsClient } from "@/components/CorporateReportsClient";
 import { dictionary } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
 import { getPublishedDocuments } from "@/lib/queries";
+import { buildPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata = buildPageMetadata({
   title: "Laporan Perusahaan",
   description:
     "Publikasi laporan perusahaan, laporan keuangan auditan, laporan tahunan, dan dokumen keterbukaan informasi PT Ekokapital Sekuritas.",
-};
+  path: "/tata-kelola/laporan-perusahaan",
+});
 
 export default async function LaporanPerusahaanPage() {
   const lang = await getServerLang();

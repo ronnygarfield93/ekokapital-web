@@ -1,7 +1,14 @@
+import { buildPageMetadata } from "@/lib/seo";
 import { PageHero } from "@/components/PageHero";
 import { dictionary } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
 import { MANAGEMENT } from "@/lib/company-data";
+
+export const metadata = buildPageMetadata({
+  title: "Dewan Komisaris & Direksi",
+  description: "Profil Dewan Komisaris dan Direksi PT Ekokapital Sekuritas yang berpengalaman di industri pasar modal Indonesia.",
+  path: "/manajemen",
+});
 
 export default async function ManajemenPage() {
   const lang = await getServerLang();

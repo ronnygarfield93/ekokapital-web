@@ -1,9 +1,16 @@
+import { buildPageMetadata } from "@/lib/seo";
 import { Lock, Mail, ShieldAlert, UserCheck } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
 import { SecureSubmissionForm } from "@/components/SecureSubmissionForm";
 import { dictionary } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
 import { COMPANY_INFO } from "@/lib/company-data";
+
+export const metadata = buildPageMetadata({
+  title: "Whistleblowing System (WBS)",
+  description: "Kanal pelaporan dugaan pelanggaran secara rahasia dan terlindungi (Whistleblowing System) PT Ekokapital Sekuritas.",
+  path: "/tata-kelola/whistleblowing",
+});
 
 export default async function WhistleblowingPage() {
   const lang = await getServerLang();

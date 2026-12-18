@@ -1,7 +1,14 @@
+import { buildPageMetadata } from "@/lib/seo";
 import { PageHero } from "@/components/PageHero";
 import { dictionary } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
 import { COMPANY_INFO, SHAREHOLDERS } from "@/lib/company-data";
+
+export const metadata = buildPageMetadata({
+  title: "Struktur Kepemilikan Saham",
+  description: "Informasi transparansi komposisi pemegang saham dan permodalan PT Ekokapital Sekuritas.",
+  path: "/struktur-kepemilikan",
+});
 
 export default async function StrukturKepemilikanPage() {
   const lang = await getServerLang();

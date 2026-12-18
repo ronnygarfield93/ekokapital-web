@@ -1,8 +1,15 @@
+import { buildPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { ArrowRight, BarChart3, ShieldCheck, TrendingUp, Users } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
 import { dictionary } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
+
+export const metadata = buildPageMetadata({
+  title: "Remote & Institutional Trading",
+  description: "Layanan transaksi saham dan obligasi bagi nasabah ritel dan institusi dengan dukungan tim Equity Sales WPPE berizin OJK.",
+  path: "/layanan/remote-trading",
+});
 
 export default async function RemoteTradingPage() {
   const lang = await getServerLang();

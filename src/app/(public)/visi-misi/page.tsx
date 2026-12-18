@@ -1,8 +1,15 @@
+import { buildPageMetadata } from "@/lib/seo";
 import { CheckCircle2, Compass, Sparkles, Target } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
 import { dictionary } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
 import { VISION_MISSION } from "@/lib/company-data";
+
+export const metadata = buildPageMetadata({
+  title: "Visi, Misi & Nilai Perusahaan",
+  description: "Visi, Misi, dan nilai inti Tata Kelola Perusahaan (GCG) PT Ekokapital Sekuritas.",
+  path: "/visi-misi",
+});
 
 export default async function VisiMisiPage() {
   const lang = await getServerLang();

@@ -1,3 +1,4 @@
+import { buildPageMetadata } from "@/lib/seo";
 import { ExternalLink, ZoomIn } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
 import {
@@ -9,6 +10,12 @@ import { getServerLang } from "@/lib/server-lang";
 import { getActiveWppeStaff, getOrgStructureSetting } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = buildPageMetadata({
+  title: "Struktur Organisasi",
+  description: "Bagan struktur organisasi perusahaan dan komposisi pemegang lisensi WPPE PT Ekokapital Sekuritas.",
+  path: "/struktur-organisasi",
+});
 
 export default async function StrukturOrganisasiPage() {
   const lang = await getServerLang();
@@ -89,6 +96,9 @@ export default async function StrukturOrganisasiPage() {
                       ? "Organization Structure of PT Ekokapital Sekuritas"
                       : "Struktur Organisasi PT Ekokapital Sekuritas"
                   }
+                  width={1024}
+                  height={475}
+                  decoding="async"
                   className="mx-auto h-auto w-full object-contain"
                 />
               </a>

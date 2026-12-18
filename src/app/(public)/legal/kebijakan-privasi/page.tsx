@@ -1,7 +1,14 @@
+import { buildPageMetadata } from "@/lib/seo";
 import { PageHero } from "@/components/PageHero";
 import { dictionary } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
 import { COMPANY_INFO } from "@/lib/company-data";
+
+export const metadata = buildPageMetadata({
+  title: "Kebijakan Privasi & Pelindungan Data Pribadi",
+  description: "Kebijakan privasi dan komitmen kepatuhan UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP) PT Ekokapital Sekuritas.",
+  path: "/legal/kebijakan-privasi",
+});
 
 export default async function KebijakanPrivasiPage() {
   const lang = await getServerLang();

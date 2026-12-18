@@ -1,8 +1,15 @@
+import { buildPageMetadata } from "@/lib/seo";
 import { Download, Landmark } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
 import { dictionary, pickLang } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
 import { getPublishedDocuments } from "@/lib/queries";
+
+export const metadata = buildPageMetadata({
+  title: "Ringkasan Risalah RUPS",
+  description: "Publikasi ringkasan risalah Rapat Umum Pemegang Saham (RUPS) PT Ekokapital Sekuritas.",
+  path: "/tata-kelola/rups",
+});
 
 export default async function RupsPage() {
   const lang = await getServerLang();

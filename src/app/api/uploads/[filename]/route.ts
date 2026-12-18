@@ -127,7 +127,9 @@ export async function GET(
       "X-Content-Type-Options": "nosniff",
       "Content-Security-Policy": "default-src 'none'; sandbox",
       "Content-Disposition": disposition,
-      "Cache-Control": isInlineImage ? "public, max-age=86400" : "private, no-cache",
+      "Cache-Control": isInlineImage
+        ? "public, max-age=604800, immutable"
+        : "private, no-cache",
       "X-RateLimit-Limit": String(policy.maxRequests),
       "X-RateLimit-Remaining": String(limit.remaining),
     },

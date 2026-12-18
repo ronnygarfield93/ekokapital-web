@@ -1,3 +1,4 @@
+import { buildPageMetadata } from "@/lib/seo";
 import {
   CheckCircle2,
   Download,
@@ -11,6 +12,12 @@ import { dictionary, pickLang } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
 import { COMPANY_INFO } from "@/lib/company-data";
 import { getPublishedDocuments } from "@/lib/queries";
+
+export const metadata = buildPageMetadata({
+  title: "Pembukaan Rekening Efek & RDN",
+  description: "Panduan dan formulir resmi pembukaan rekening efek Individu & Korporasi beserta Rekening Dana Nasabah (Bank Mandiri, BCA, Bank MAS).",
+  path: "/layanan/buka-rekening",
+});
 
 export default async function BukaRekeningPage() {
   const lang = await getServerLang();

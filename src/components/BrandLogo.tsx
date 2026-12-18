@@ -21,6 +21,9 @@ export function BrandLogo({ variant = "dark", compact = false }: BrandLogoProps)
       <img
         src="/images/logo-ekokapital.png"
         alt="PT Ekokapital Sekuritas"
+        width={510}
+        height={120}
+        decoding="async"
         className={`${heightClass} block w-auto object-contain ${
           variant === "light" ? "brightness-0 invert" : ""
         }`}

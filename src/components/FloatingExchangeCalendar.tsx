@@ -259,6 +259,7 @@ export function FloatingExchangeCalendar({
             <div className="flex items-center justify-between">
               <button
                 type="button"
+                tabIndex={isOpen ? 0 : -1}
                 onClick={handlePrevMonth}
                 aria-label={isEn ? "Previous month" : "Bulan sebelumnya"}
                 className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-white text-navy-900 transition hover:bg-slate-50"
@@ -270,6 +271,7 @@ export function FloatingExchangeCalendar({
               </span>
               <button
                 type="button"
+                tabIndex={isOpen ? 0 : -1}
                 onClick={handleNextMonth}
                 aria-label={isEn ? "Next month" : "Bulan berikutnya"}
                 className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-white text-navy-900 transition hover:bg-slate-50"
@@ -323,6 +325,8 @@ export function FloatingExchangeCalendar({
                   <button
                     key={iso}
                     type="button"
+                    tabIndex={isOpen ? 0 : -1}
+                    aria-label={`${dayNum} ${monthNames[viewMonth]} ${viewYear}`}
                     onClick={() => setSelectedIso(iso)}
                     title={
                       hol

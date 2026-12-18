@@ -209,6 +209,8 @@ export const REGULATORS = [
     nameEn: "Financial Services Authority (OJK)",
     url: "https://www.ojk.go.id/",
     logo: "/images/regulators/ojk.png",
+    width: 234,
+    height: 96,
   },
   {
     code: "IDX",
@@ -216,6 +218,8 @@ export const REGULATORS = [
     nameEn: "Indonesia Stock Exchange (IDX)",
     url: "https://www.idx.co.id/",
     logo: "/images/regulators/idx.webp",
+    width: 99,
+    height: 96,
   },
   {
     code: "KPEI",
@@ -223,6 +227,8 @@ export const REGULATORS = [
     nameEn: "Indonesian Clearing & Guarantee Corp. (KPEI)",
     url: "https://www.idclear.co.id/",
     logo: "/images/regulators/kpei.webp",
+    width: 337,
+    height: 96,
   },
   {
     code: "KSEI",
@@ -230,6 +236,8 @@ export const REGULATORS = [
     nameEn: "Indonesian Central Securities Depository (KSEI)",
     url: "https://www.ksei.co.id/id",
     logo: "/images/regulators/ksei.png",
+    width: 268,
+    height: 96,
   },
   {
     code: "SIPF",
@@ -237,6 +245,8 @@ export const REGULATORS = [
     nameEn: "Securities Investor Protection Fund (SIPF)",
     url: "https://www.indonesiasipf.co.id/",
     logo: "/images/regulators/sipf.png",
+    width: 225,
+    height: 96,
   },
   {
     code: "AKSes",
@@ -244,5 +254,7 @@ export const REGULATORS = [
     nameEn: "AKSes KSEI Investor Portfolio Access",
     url: "https://akses.ksei.co.id/",
     logo: "/images/regulators/akses.png",
+    width: 185,
+    height: 97,
   },
 ];

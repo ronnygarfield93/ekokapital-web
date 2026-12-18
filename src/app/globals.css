@@ -255,7 +255,6 @@
     box-shadow 300ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 260ms ease,
     background 260ms ease;
-  will-change: transform;
 }
 
 .eko-card-lift::before {
@@ -273,6 +272,7 @@
 }
 
 .eko-card-lift:hover {
+  will-change: transform;
   transform: translateY(-6px);
   background: linear-gradient(
     135deg,
@@ -304,10 +304,10 @@
     box-shadow 300ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 260ms ease,
     background 260ms ease;
-  will-change: transform;
 }
 
 .eko-card-dark-lift:hover {
+  will-change: transform;
   transform: translateY(-6px);
   background: linear-gradient(
     145deg,
@@ -620,6 +620,14 @@
     transparent 64%
   );
   mix-blend-mode: multiply;
+}
+
+/* Avoid expensive mobile scroll repaints from background-attachment: fixed on iOS/Android */
+@media (max-width: 767px) {
+  body,
+  .bg-eko-surface {
+    background-attachment: scroll;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

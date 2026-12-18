@@ -1,9 +1,16 @@
+import { buildPageMetadata } from "@/lib/seo";
 import { Clock, ExternalLink, Mail, MapPin, Phone, Printer } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
 import { SecureSubmissionForm } from "@/components/SecureSubmissionForm";
 import { dictionary } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
 import { COMPANY_INFO } from "@/lib/company-data";
+
+export const metadata = buildPageMetadata({
+  title: "Hubungi Kami",
+  description: "Informasi alamat Kantor Pusat Jakarta, Kantor Cabang Surabaya, telepon layanan nasabah, dan formulir kontak resmi PT Ekokapital Sekuritas.",
+  path: "/kontak",
+});
 
 export default async function KontakPage() {
   const lang = await getServerLang();

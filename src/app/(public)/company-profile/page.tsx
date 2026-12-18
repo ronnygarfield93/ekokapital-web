@@ -1,9 +1,16 @@
+import { buildPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { Award, Building2, FileCheck2, Landmark, ShieldCheck } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
 import { dictionary } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
 import { COMPANY_INFO, SHAREHOLDERS } from "@/lib/company-data";
+
+export const metadata = buildPageMetadata({
+  title: "Profil Perusahaan",
+  description: "Profil PT Ekokapital Sekuritas, Perusahaan Efek Anggota Bursa Efek Indonesia (Kode AB: ES) berizin dan diawasi OJK sejak tahun 2000.",
+  path: "/company-profile",
+});
 
 export default async function CompanyProfilePage() {
   const lang = await getServerLang();

@@ -1,3 +1,4 @@
+import { buildPageMetadata } from "@/lib/seo";
 import { PageHero } from "@/components/PageHero";
 import { WppeCardsClient } from "@/components/WppeCardsClient";
 import { dictionary } from "@/lib/i18n";
@@ -5,6 +6,12 @@ import { getServerLang } from "@/lib/server-lang";
 import { getActiveWppeStaff } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = buildPageMetadata({
+  title: "Karyawan WPPE Berizin OJK",
+  description: "Daftar tenaga profesional Wakil Perantara Pedagang Efek (WPPE) berizin resmi OJK di PT Ekokapital Sekuritas.",
+  path: "/karyawan-wppe",
+});
 
 export default async function KaryawanWppePage() {
   const lang = await getServerLang();

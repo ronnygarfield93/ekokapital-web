@@ -34,6 +34,9 @@ export function SiteFooter({ lang }: SiteFooterProps) {
                   <img
                     src={reg.logo}
                     alt={lang === "en" ? reg.nameEn : reg.nameId}
+                    width={reg.width}
+                    height={reg.height}
+                    decoding="async"
                     className="h-full max-h-8 w-full object-contain"
                     loading="lazy"
                   />

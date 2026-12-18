@@ -259,7 +259,10 @@ export function FraudNoticeModal({ notices, lang }: FraudNoticeModalProps) {
                   <img
                     src={currentNotice.image_url}
                     alt={currentTitle}
-                    className="max-h-48 w-full object-contain transition duration-300 group-hover:scale-[1.02] sm:max-h-72"
+                    width={960}
+                    height={540}
+                    decoding="async"
+                    className="h-auto max-h-48 w-full object-contain transition duration-300 group-hover:scale-[1.02] sm:max-h-72"
                   />
                   <span className="pointer-events-none absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full bg-navy-950/75 px-3 py-1 text-[11px] font-semibold text-white shadow backdrop-blur-sm transition group-hover:bg-navy-900">
                     <ZoomIn className="h-3.5 w-3.5 text-gold-300" />
@@ -384,8 +387,11 @@ export function FraudNoticeModal({ notices, lang }: FraudNoticeModalProps) {
           <img
             src={zoomedImage.src}
             alt={zoomedImage.alt}
+            width={1200}
+            height={800}
+            decoding="async"
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[75dvh] max-w-[94vw] rounded-xl object-contain shadow-2xl sm:max-h-[84dvh]"
+            className="h-auto max-h-[75dvh] max-w-[94vw] rounded-xl object-contain shadow-2xl sm:max-h-[84dvh]"
           />
 
           <p className="mt-3 max-w-2xl px-2 text-center text-xs font-medium text-slate-200">

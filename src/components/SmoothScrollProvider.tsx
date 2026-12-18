@@ -9,6 +9,16 @@ export function SmoothScrollProvider() {
   const lenisRef = useRef<Lenis | null>(null);
 
   useEffect(() => {
+    // Only attach Lenis smooth wheel on desktop fine-pointer devices;
+    // let mobile/touch devices (iPhone/Android) use native 120Hz momentum scrolling.
+    const isFinePointer = window.matchMedia("(pointer: fine)").matches;
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    if (!isFinePointer || prefersReducedMotion) {
+      return;
+    }
+
     const lenis = new Lenis({
       autoRaf: true,
       lerp: 0.085,
@@ -18,7 +28,7 @@ export function SmoothScrollProvider() {
       anchors: { offset: -88 },
       allowNestedScroll: true,
       stopInertiaOnNavigate: true,
-      respectReducedMotion: false,
+      respectReducedMotion: true,
     });
 
     lenisRef.current = lenis;
@@ -31,17 +41,24 @@ export function SmoothScrollProvider() {
 
   useEffect(() => {
     const lenis = lenisRef.current;
-    if (!lenis) return;
 
     if (window.location.hash) {
       const target = document.querySelector<HTMLElement>(window.location.hash);
       if (target) {
-        lenis.scrollTo(target, { offset: -88 });
+        if (lenis) {
+          lenis.scrollTo(target, { offset: -88 });
+        } else {
+          target.scrollIntoView({ behavior: "auto" });
+        }
         return;
       }
     }
 
-    lenis.scrollTo(0, { immediate: true, force: true });
+    if (lenis) {
+      lenis.scrollTo(0, { immediate: true, force: true });
+    } else {
+      window.scrollTo(0, 0);
+    }
   }, [pathname]);
 
   return null;

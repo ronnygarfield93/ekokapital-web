@@ -1,6 +1,13 @@
+import { buildPageMetadata } from "@/lib/seo";
 import { PageHero } from "@/components/PageHero";
 import { dictionary } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
+
+export const metadata = buildPageMetadata({
+  title: "Disclaimer Website",
+  description: "Ketentuan hukum dan disclaimer atas informasi yang dipublikasikan pada situs resmi PT Ekokapital Sekuritas.",
+  path: "/legal/disclaimer-website",
+});
 
 export default async function DisclaimerWebsitePage() {
   const lang = await getServerLang();

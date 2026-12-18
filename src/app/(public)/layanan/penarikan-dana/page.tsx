@@ -1,8 +1,15 @@
+import { buildPageMetadata } from "@/lib/seo";
 import { Clock, Download, FileText, Mail, Phone, ShieldAlert } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
 import { dictionary } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
 import { COMPANY_INFO } from "@/lib/company-data";
+
+export const metadata = buildPageMetadata({
+  title: "Penarikan Dana (Cash Withdraw)",
+  description: "Prosedur dan formulir resmi penarikan dana dari Rekening Dana Nasabah (RDN) PT Ekokapital Sekuritas.",
+  path: "/layanan/penarikan-dana",
+});
 
 export default async function PenarikanDanaPage() {
   const lang = await getServerLang();

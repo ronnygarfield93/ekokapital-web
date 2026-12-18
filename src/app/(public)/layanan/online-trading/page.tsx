@@ -1,3 +1,4 @@
+import { buildPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import {
   Apple,
@@ -14,6 +15,12 @@ import { dictionary, pickLang } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
 import { COMPANY_INFO } from "@/lib/company-data";
 import { getPublishedDocuments } from "@/lib/queries";
+
+export const metadata = buildPageMetadata({
+  title: "Online & Mobile Trading (e-TOP)",
+  description: "Unduh aplikasi Ekokapital Online Trading (e-TOP) untuk Windows, macOS, Android, dan iOS dengan data pasar real-time Bursa Efek Indonesia.",
+  path: "/layanan/online-trading",
+});
 
 export default async function OnlineTradingPage() {
   const lang = await getServerLang();

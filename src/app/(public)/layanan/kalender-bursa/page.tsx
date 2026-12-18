@@ -1,18 +1,19 @@
-import type { Metadata } from "next";
 import { PageHero } from "@/components/PageHero";
 import { ExchangeCalendarClient } from "@/components/ExchangeCalendarClient";
 import { dictionary } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
 import { getExchangeHolidays, getJakartaTodayIso } from "@/lib/queries";
 import { isIdxMarketOpen } from "@/lib/idx-market-hours";
+import { buildPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata = buildPageMetadata({
   title: "Kalender Libur Bursa (BEI)",
   description:
     "Jadwal resmi hari libur perdagangan, cuti bersama, dan jam perdagangan Pasar Reguler Bursa Efek Indonesia (BEI).",
-};
+  path: "/layanan/kalender-bursa",
+});
 
 export default async function KalenderBursaPage() {
   const lang = await getServerLang();

@@ -1,6 +1,13 @@
+import { buildPageMetadata } from "@/lib/seo";
 import { PageHero } from "@/components/PageHero";
 import { dictionary } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
+
+export const metadata = buildPageMetadata({
+  title: "Disclaimer Layanan e-TOP",
+  description: "Syarat, ketentuan, dan sanggahan penggunaan sistem transaksi elektronik Ekokapital Online Trading (e-TOP).",
+  path: "/legal/disclaimer-etop",
+});
 
 export default async function DisclaimerEtopPage() {
   const lang = await getServerLang();

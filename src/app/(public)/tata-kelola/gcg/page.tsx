@@ -1,9 +1,16 @@
+import { buildPageMetadata } from "@/lib/seo";
 import { Download, Scale, ShieldCheck } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
 import { dictionary, pickLang } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
 import { VISION_MISSION } from "@/lib/company-data";
 import { getPublishedDocuments } from "@/lib/queries";
+
+export const metadata = buildPageMetadata({
+  title: "Tata Kelola Perusahaan (GCG)",
+  description: "Dokumen Good Corporate Governance (GCG), kode etik, manajemen risiko, dan piagam perusahaan PT Ekokapital Sekuritas.",
+  path: "/tata-kelola/gcg",
+});
 
 export default async function GcgPage() {
   const lang = await getServerLang();

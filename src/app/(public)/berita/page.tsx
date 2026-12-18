@@ -1,3 +1,4 @@
+import { buildPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Search } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
@@ -12,6 +13,12 @@ const VALID_CATEGORIES: PostCategory[] = [
   "announcement",
   "research",
 ];
+
+export const metadata = buildPageMetadata({
+  title: "Berita, Pengumuman & Edukasi Pasar Modal",
+  description: "Berita terkini, pengumuman resmi, dan artikel edukasi pasar modal dari PT Ekokapital Sekuritas.",
+  path: "/berita",
+});
 
 export default async function BeritaPage({
   searchParams,

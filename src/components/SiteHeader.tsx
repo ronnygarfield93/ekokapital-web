@@ -220,6 +220,8 @@ export function SiteHeader({ lang }: SiteHeaderProps) {
             >
               <button
                 type="button"
+                aria-expanded={openDropdown === group.key}
+                aria-haspopup="true"
                 onClick={() =>
                   setOpenDropdown((prev) => (prev === group.key ? null : group.key))
                 }
@@ -296,6 +298,7 @@ export function SiteHeader({ lang }: SiteHeaderProps) {
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label="Toggle Menu"
+            aria-expanded={mobileOpen}
             className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-navy-900 transition hover:bg-slate-100 lg:hidden"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}

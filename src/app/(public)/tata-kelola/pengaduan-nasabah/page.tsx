@@ -1,9 +1,16 @@
+import { buildPageMetadata } from "@/lib/seo";
 import { CheckCircle2, Clock, FileCheck, Mail, Phone, Shield } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
 import { SecureSubmissionForm } from "@/components/SecureSubmissionForm";
 import { dictionary } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
 import { COMPANY_INFO, COMPLAINT_ANNUAL_STATS } from "@/lib/company-data";
+
+export const metadata = buildPageMetadata({
+  title: "Layanan Pengaduan Nasabah",
+  description: "Prosedur dan formulir resmi penanganan pengaduan nasabah PT Ekokapital Sekuritas sesuai POJK No. 18/POJK.07/2018.",
+  path: "/tata-kelola/pengaduan-nasabah",
+});
 
 export default async function PengaduanNasabahPage() {
   const lang = await getServerLang();

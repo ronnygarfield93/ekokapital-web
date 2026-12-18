@@ -1,9 +1,30 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Calendar, Tag } from "lucide-react";
 import { dictionary, pickLang } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
 import { getPostBySlug, getPublishedPosts } from "@/lib/queries";
+import { buildPageMetadata } from "@/lib/seo";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const post = getPostBySlug(slug);
+  if (!post) {
+    return { title: "Artikel Tidak Ditemukan" };
+  }
+  return buildPageMetadata({
+    title: post.title_id,
+    description:
+      post.excerpt_id ||
+      post.content_id.replace(/\s+/g, " ").trim().slice(0, 160),
+    path: `/berita/${post.slug}`,
+  });
+}
 
 export default async function BeritaDetailPage({
   params,

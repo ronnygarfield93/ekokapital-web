@@ -124,9 +124,9 @@ export default async function HomePage() {
           <div className="grid items-center gap-12 lg:grid-cols-12">
             {/* Left Copy */}
             <div className="lg:col-span-7">
-              <p className="max-w-2xl font-serif text-2xl font-semibold leading-relaxed text-white sm:text-3xl">
+              <h1 className="max-w-2xl font-serif text-2xl font-semibold leading-relaxed text-white sm:text-3xl">
                 {t.home.heroSubtitle}
-              </p>
+              </h1>
 
               <div className="mt-8 flex flex-wrap items-center gap-3.5">
                 <Link
