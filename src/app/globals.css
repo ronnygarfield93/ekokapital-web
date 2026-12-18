@@ -533,6 +533,31 @@
   transform: scale(0.92);
 }
 
+/* iOS Safari / Chrome (iPhone 17 / iOS 26 Dynamic Island + floating address/nav bar) safe modal & floating positioning */
+.eko-modal-safe {
+  height: 100vh;
+  height: 100dvh;
+  padding-top: calc(1.25rem + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(1.75rem + env(safe-area-inset-bottom, 0px));
+  padding-left: calc(0.75rem + env(safe-area-inset-left, 0px));
+  padding-right: calc(0.75rem + env(safe-area-inset-right, 0px));
+}
+
+.eko-modal-card {
+  max-height: calc(100vh - 3.5rem);
+  max-height: calc(100dvh - 3.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+}
+
+.eko-lightbox-close-safe {
+  top: calc(0.75rem + env(safe-area-inset-top, 0px));
+  right: calc(0.75rem + env(safe-area-inset-right, 0px));
+}
+
+.eko-float-safe {
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  right: calc(1rem + env(safe-area-inset-right, 0px));
+}
+
 /* Continuous Luxury Metallic Gleam clipped pixel-perfectly to logo-ekokapital.png */
 @keyframes eko-logo-gleam-sweep {
   0%,

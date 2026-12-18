@@ -78,6 +78,15 @@ export function FraudNoticeModal({ notices, lang }: FraudNoticeModalProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, zoomedImage]);
 
+  // Lock background page scroll while modal or lightbox is open (prevents iOS rubber-band scroll behind modal)
+  useEffect(() => {
+    if (!open && !zoomedImage) return;
+    document.documentElement.classList.add("overflow-hidden");
+    return () => {
+      document.documentElement.classList.remove("overflow-hidden");
+    };
+  }, [open, zoomedImage]);
+
   if (activeNotices.length === 0) return null;
 
   const t = dictionary[lang];
@@ -179,7 +188,7 @@ export function FraudNoticeModal({ notices, lang }: FraudNoticeModalProps) {
       {/* Single clean modal (shown once per session) with auto-slide & manual Prev/Next navigation */}
       {open && currentNotice && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/70 p-4 backdrop-blur-sm"
+          className="eko-modal-safe fixed inset-x-0 top-0 z-50 flex items-center justify-center bg-navy-950/70 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-labelledby="fraud-notice-title"
@@ -187,16 +196,16 @@ export function FraudNoticeModal({ notices, lang }: FraudNoticeModalProps) {
           <div
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
-            className="eko-liquid-dropdown relative flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-3xl"
+            className="eko-liquid-dropdown eko-modal-card relative flex w-full max-w-xl flex-col overflow-hidden rounded-2xl sm:rounded-3xl"
           >
-            <div className="flex shrink-0 items-center justify-between bg-navy-900 px-6 py-4 text-white">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-400">
-                  <ShieldAlert className="h-5 w-5" />
+            <div className="flex shrink-0 items-center justify-between gap-2 bg-navy-900 px-4 py-3 text-white sm:px-6 sm:py-4">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-400 sm:h-9 sm:w-9">
+                  <ShieldAlert className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-semibold uppercase tracking-widest text-gold-300">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[10px] font-semibold uppercase tracking-widest text-gold-300 sm:text-[11px]">
                       {currentNotice.type === "announcement"
                         ? lang === "en"
                           ? "Official Announcement"
@@ -211,7 +220,7 @@ export function FraudNoticeModal({ notices, lang }: FraudNoticeModalProps) {
                   </div>
                   <h2
                     id="fraud-notice-title"
-                    className="text-base font-bold leading-snug text-white"
+                    className="line-clamp-2 text-sm font-bold leading-snug text-white sm:text-base"
                   >
                     {currentTitle}
                   </h2>
@@ -221,7 +230,7 @@ export function FraudNoticeModal({ notices, lang }: FraudNoticeModalProps) {
                 type="button"
                 onClick={dismiss}
                 aria-label={t.common.close}
-                className="rounded-lg p-1.5 text-navy-200 transition hover:bg-white/10 hover:text-white"
+                className="shrink-0 rounded-lg p-1.5 text-navy-200 transition hover:bg-white/10 hover:text-white"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -229,7 +238,7 @@ export function FraudNoticeModal({ notices, lang }: FraudNoticeModalProps) {
 
             <div
               data-lenis-prevent
-              className="space-y-4 overflow-y-auto px-6 py-5 text-sm leading-relaxed text-slate-700"
+              className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 text-sm leading-relaxed text-slate-700 sm:px-6 sm:py-5"
             >
               {currentNotice.image_url && (
                 <button
@@ -250,7 +259,7 @@ export function FraudNoticeModal({ notices, lang }: FraudNoticeModalProps) {
                   <img
                     src={currentNotice.image_url}
                     alt={currentTitle}
-                    className="max-h-72 w-full object-contain transition duration-300 group-hover:scale-[1.02]"
+                    className="max-h-48 w-full object-contain transition duration-300 group-hover:scale-[1.02] sm:max-h-72"
                   />
                   <span className="pointer-events-none absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full bg-navy-950/75 px-3 py-1 text-[11px] font-semibold text-white shadow backdrop-blur-sm transition group-hover:bg-navy-900">
                     <ZoomIn className="h-3.5 w-3.5 text-gold-300" />
@@ -284,7 +293,7 @@ export function FraudNoticeModal({ notices, lang }: FraudNoticeModalProps) {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50 px-6 py-4">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 bg-slate-50 px-4 py-3 sm:px-6 sm:py-4">
               {activeItems.length > 1 ? (
                 <div className="flex flex-wrap items-center gap-2">
                   <button
@@ -360,13 +369,13 @@ export function FraudNoticeModal({ notices, lang }: FraudNoticeModalProps) {
           role="dialog"
           aria-modal="true"
           aria-label={zoomedImage.alt}
-          className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
+          className="eko-modal-safe fixed inset-x-0 top-0 z-[60] flex flex-col items-center justify-center bg-black/90 backdrop-blur-sm"
         >
           <button
             type="button"
             onClick={() => setZoomedImage(null)}
             aria-label={t.common.close}
-            className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/25"
+            className="eko-lightbox-close-safe absolute inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/25"
           >
             <X className="h-4 w-4" />
             {lang === "en" ? "Close" : "Tutup"}
@@ -376,10 +385,10 @@ export function FraudNoticeModal({ notices, lang }: FraudNoticeModalProps) {
             src={zoomedImage.src}
             alt={zoomedImage.alt}
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[85vh] max-w-[94vw] rounded-xl object-contain shadow-2xl"
+            className="max-h-[75dvh] max-w-[94vw] rounded-xl object-contain shadow-2xl sm:max-h-[84dvh]"
           />
 
-          <p className="mt-3 max-w-2xl text-center text-xs font-medium text-slate-200">
+          <p className="mt-3 max-w-2xl px-2 text-center text-xs font-medium text-slate-200">
             {zoomedImage.alt}
           </p>
         </div>

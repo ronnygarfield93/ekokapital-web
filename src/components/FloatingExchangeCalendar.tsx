@@ -212,7 +212,7 @@ export function FloatingExchangeCalendar({
   };
 
   return (
-    <div className="pointer-events-none fixed bottom-4 right-4 z-40">
+    <div className="eko-float-safe pointer-events-none fixed z-40">
       {/* Animated Popover Calendar Card */}
       <aside
         aria-label={isEn ? "IDX Holiday Calendar Widget" : "Widget Kalender Libur Bursa BEI"}
