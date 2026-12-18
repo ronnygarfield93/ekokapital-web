@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { CheckCircle2, Send } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { CheckCircle2 } from "lucide-react";
 import type { Lang, SubmissionType } from "@/lib/types";
+import { MorphSubmitButton, type MorphState } from "./MorphSubmitButton";
 
 interface SecureSubmissionFormProps {
   type: SubmissionType;
@@ -71,9 +72,16 @@ export function SecureSubmissionForm({
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaAnswer, setCaptchaAnswer] = useState("");
 
-  const [submitting, setSubmitting] = useState(false);
+  const [submitState, setSubmitState] = useState<MorphState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [ticketCode, setTicketCode] = useState<string | null>(null);
+  const stateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (stateTimerRef.current) clearTimeout(stateTimerRef.current);
+    };
+  }, []);
 
   const loadCaptcha = async (forceRefresh = false) => {
     if (!forceRefresh) {
@@ -145,8 +153,10 @@ export function SecureSubmissionForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitState !== "idle") return;
+    if (stateTimerRef.current) clearTimeout(stateTimerRef.current);
     setError(null);
-    setSubmitting(true);
+    setSubmitState("loading");
 
     try {
       const res = await fetch("/api/submissions", {
@@ -169,16 +179,22 @@ export function SecureSubmissionForm({
       const json = await res.json();
       if (!res.ok) {
         setError(json.error || (isEn ? "Failed to submit form." : "Gagal mengirim formulir."));
+        setSubmitState("error");
         await loadCaptcha(true);
+        stateTimerRef.current = setTimeout(() => setSubmitState("idle"), 1100);
       } else {
         writeCachedCaptcha(null);
-        setTicketCode(json.ticket_code);
+        setSubmitState("success");
         setFullName("");
         setEmail("");
         setPhone("");
         setSubject("");
         setMessage("");
         await loadCaptcha();
+        stateTimerRef.current = setTimeout(() => {
+          setTicketCode(json.ticket_code);
+          setSubmitState("idle");
+        }, 720);
       }
     } catch {
       setError(
@@ -186,8 +202,8 @@ export function SecureSubmissionForm({
           ? "Network error occurred. Please try again."
           : "Terjadi gangguan jaringan. Silakan coba kembali."
       );
-    } finally {
-      setSubmitting(false);
+      setSubmitState("error");
+      stateTimerRef.current = setTimeout(() => setSubmitState("idle"), 1100);
     }
   };
 
@@ -389,20 +405,13 @@ export function SecureSubmissionForm({
         </div>
       )}
 
-      <button
-        type="submit"
-        disabled={submitting}
-        className="bg-eko-navy-btn eko-btn-shine inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold text-white shadow-sm disabled:opacity-60 sm:w-auto"
-      >
-        <Send className="h-4 w-4" />
-        {submitting
-          ? isEn
-            ? "Submitting..."
-            : "Mengirim..."
-          : isEn
-            ? "Submit"
-            : "Kirim"}
-      </button>
+      <MorphSubmitButton
+        state={submitState}
+        label={isEn ? "Submit" : "Kirim"}
+        loadingLabel={isEn ? "Submitting..." : "Mengirim..."}
+        successLabel={isEn ? "Submitted successfully" : "Berhasil dikirim"}
+        errorLabel={isEn ? "Submission failed" : "Gagal mengirim"}
+      />
     </form>
   );
 }

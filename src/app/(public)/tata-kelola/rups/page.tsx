@@ -1,6 +1,7 @@
 import { buildPageMetadata } from "@/lib/seo";
-import { Download, Landmark } from "lucide-react";
+import { Landmark } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
+import { MorphDownloadButton } from "@/components/MorphDownloadButton";
 import { dictionary, pickLang } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
 import { getPublishedDocuments } from "@/lib/queries";
@@ -60,15 +61,13 @@ export default async function RupsPage() {
                 </div>
               </div>
 
-              <a
+              <MorphDownloadButton
                 href={doc.file_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-navy-800 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-navy-700"
-              >
-                <Download className="h-4 w-4 text-gold-300" />
-                {t.common.downloadPdf}
-              </a>
+                label={t.common.downloadPdf}
+                variant="navy"
+                size="sm"
+                isEn={isEn}
+              />
             </div>
           ))}
         </div>

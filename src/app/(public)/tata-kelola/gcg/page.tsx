@@ -1,6 +1,7 @@
 import { buildPageMetadata } from "@/lib/seo";
-import { Download, Scale, ShieldCheck } from "lucide-react";
+import { Scale, ShieldCheck } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
+import { MorphDownloadButton } from "@/components/MorphDownloadButton";
 import { dictionary, pickLang } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
 import { VISION_MISSION } from "@/lib/company-data";
@@ -95,15 +96,13 @@ export default async function GcgPage() {
                   </div>
                 </div>
                 <div className="flex justify-end">
-                  <a
+                  <MorphDownloadButton
                     href={doc.file_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-4 py-2 text-xs font-semibold text-white transition hover:bg-navy-700"
-                  >
-                    <Download className="h-3.5 w-3.5 text-gold-300" />
-                    {t.common.downloadPdf}
-                  </a>
+                    label={t.common.downloadPdf}
+                    variant="navy"
+                    size="sm"
+                    isEn={isEn}
+                  />
                 </div>
               </div>
             ))}

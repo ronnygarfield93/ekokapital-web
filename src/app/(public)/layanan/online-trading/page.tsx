@@ -3,7 +3,6 @@ import Link from "next/link";
 import {
   Apple,
   CheckCircle2,
-  Download,
   FileText,
   Laptop,
   Monitor,
@@ -11,6 +10,7 @@ import {
   Smartphone,
 } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
+import { MorphDownloadButton } from "@/components/MorphDownloadButton";
 import { dictionary, pickLang } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
 import { COMPANY_INFO } from "@/lib/company-data";
@@ -75,16 +75,12 @@ export default async function OnlineTradingPage() {
                 const label = pickLang(lang, app.title_id, app.title_en);
                 const isMac = /mac|apple|osx/i.test(`${app.title_id} ${app.title_en}`);
                 const isLegacy = /legacy|32-bit/i.test(`${app.title_id} ${app.title_en}`);
-                const isLocal = app.file_url.startsWith("/api/uploads/");
                 return (
-                  <a
+                  <div
                     key={app.id}
-                    href={app.file_url}
-                    target={isLocal ? undefined : "_blank"}
-                    rel={isLocal ? undefined : "noopener noreferrer"}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm font-semibold text-navy-900 transition hover:border-navy-400 hover:bg-navy-50"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-navy-900 transition hover:border-navy-400 hover:bg-navy-50"
                   >
-                    <span className="inline-flex items-center gap-3">
+                    <span className="inline-flex min-w-0 items-center gap-3">
                       {isMac ? (
                         <Apple className="h-5 w-5 shrink-0 text-navy-700" />
                       ) : (
@@ -94,17 +90,23 @@ export default async function OnlineTradingPage() {
                           }`}
                         />
                       )}
-                      <span>{label}</span>
+                      <span className="truncate">{label}</span>
                     </span>
-                    <span className="inline-flex shrink-0 items-center gap-2">
+                    <span className="inline-flex shrink-0 items-center gap-2.5">
                       {app.file_size && (
                         <span className="hidden rounded-md bg-white px-2 py-0.5 text-[11px] font-medium text-slate-500 ring-1 ring-slate-200 sm:inline-block">
                           {app.file_size}
                         </span>
                       )}
-                      <Download className="h-4 w-4 text-gold-600" />
+                      <MorphDownloadButton
+                        href={app.file_url}
+                        label={isEn ? "Download" : "Unduh"}
+                        variant="navy"
+                        size="xs"
+                        isEn={isEn}
+                      />
                     </span>
-                  </a>
+                  </div>
                 );
               })}
             </div>
@@ -247,11 +249,8 @@ export default async function OnlineTradingPage() {
 
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
             {manuals.map((doc) => (
-              <a
+              <div
                 key={doc.id}
-                href={doc.file_url}
-                target="_blank"
-                rel="noopener noreferrer"
                 className="flex items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-5 transition hover:border-navy-300 hover:bg-white hover:shadow-sm"
               >
                 <div className="flex items-start gap-3.5">
@@ -267,11 +266,14 @@ export default async function OnlineTradingPage() {
                     </p>
                   </div>
                 </div>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-navy-800 px-3 py-1.5 text-xs font-semibold text-white">
-                  <Download className="h-3.5 w-3.5" />
-                  PDF
-                </span>
-              </a>
+                <MorphDownloadButton
+                  href={doc.file_url}
+                  label="PDF"
+                  variant="navy"
+                  size="xs"
+                  isEn={isEn}
+                />
+              </div>
             ))}
           </div>
         </div>

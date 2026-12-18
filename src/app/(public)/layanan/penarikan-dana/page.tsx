@@ -1,6 +1,7 @@
 import { buildPageMetadata } from "@/lib/seo";
-import { Clock, Download, FileText, Mail, Phone, ShieldAlert } from "lucide-react";
+import { Clock, FileText, Mail, Phone, ShieldAlert } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
+import { MorphDownloadButton } from "@/components/MorphDownloadButton";
 import { dictionary } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
 import { COMPANY_INFO } from "@/lib/company-data";
@@ -91,15 +92,13 @@ export default async function PenarikanDanaPage() {
                 </p>
               </div>
             </div>
-            <a
+            <MorphDownloadButton
               href="https://ekokapital.com/wp-content/uploads/2019/03/Withdraw-Form.pdf"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-navy-800 px-5 py-3 text-sm font-semibold text-white transition hover:bg-navy-700"
-            >
-              <Download className="h-4 w-4 text-gold-300" />
-              {t.common.downloadPdf}
-            </a>
+              label={t.common.downloadPdf}
+              variant="navy"
+              size="md"
+              isEn={isEn}
+            />
           </div>
 
           <div className="mt-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950">

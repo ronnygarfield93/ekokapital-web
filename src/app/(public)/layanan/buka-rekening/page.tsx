@@ -1,13 +1,13 @@
 import { buildPageMetadata } from "@/lib/seo";
 import {
   CheckCircle2,
-  Download,
   FileText,
   Landmark,
   Mail,
   Phone,
 } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
+import { MorphDownloadButton } from "@/components/MorphDownloadButton";
 import { dictionary, pickLang } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
 import { COMPANY_INFO } from "@/lib/company-data";
@@ -122,11 +122,8 @@ export default async function BukaRekeningPage() {
             </h3>
             <div className="mt-5 space-y-3">
               {forms.map((doc) => (
-                <a
+                <div
                   key={doc.id}
-                  href={doc.file_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-navy-300 hover:bg-white"
                 >
                   <div className="flex items-start gap-3">
@@ -140,8 +137,14 @@ export default async function BukaRekeningPage() {
                       </p>
                     </div>
                   </div>
-                  <Download className="h-4 w-4 shrink-0 text-gold-600" />
-                </a>
+                  <MorphDownloadButton
+                    href={doc.file_url}
+                    label={isEn ? "Download" : "Unduh"}
+                    variant="navy"
+                    size="xs"
+                    isEn={isEn}
+                  />
+                </div>
               ))}
             </div>
           </div>

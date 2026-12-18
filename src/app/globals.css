@@ -622,6 +622,150 @@
   mix-blend-mode: multiply;
 }
 
+/* =========================================================
+   Morphing Loading Button (Pure CSS, Zero Inline Style, CSP-Safe)
+   ========================================================= */
+@keyframes eko-morph-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes eko-morph-pop {
+  0% {
+    transform: scale(0.55);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes eko-morph-check-draw {
+  from {
+    stroke-dashoffset: 32;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes eko-morph-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-5px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+.eko-morph-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    width 380ms cubic-bezier(0.34, 1.25, 0.64, 1),
+    min-width 380ms cubic-bezier(0.34, 1.25, 0.64, 1),
+    padding 340ms cubic-bezier(0.34, 1.25, 0.64, 1),
+    border-radius 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 260ms ease,
+    box-shadow 260ms ease,
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.eko-morph-btn-md {
+  height: 2.75rem; /* 44px */
+}
+
+.eko-morph-btn-md.eko-morph-idle {
+  min-width: 8.75rem;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+  border-radius: 0.75rem;
+}
+
+.eko-morph-btn-md.eko-morph-circle {
+  width: 2.75rem;
+  min-width: 2.75rem;
+  padding-left: 0;
+  padding-right: 0;
+  border-radius: 9999px;
+}
+
+.eko-morph-btn-sm {
+  height: 2.25rem; /* 36px */
+}
+
+.eko-morph-btn-sm.eko-morph-idle {
+  min-width: 7.25rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
+  border-radius: 0.75rem;
+}
+
+.eko-morph-btn-sm.eko-morph-circle {
+  width: 2.25rem;
+  min-width: 2.25rem;
+  padding-left: 0;
+  padding-right: 0;
+  border-radius: 9999px;
+}
+
+.eko-morph-btn-xs {
+  height: 2rem; /* 32px */
+}
+
+.eko-morph-btn-xs.eko-morph-idle {
+  min-width: 5.5rem;
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+  border-radius: 0.625rem;
+}
+
+.eko-morph-btn-xs.eko-morph-circle {
+  width: 2rem;
+  min-width: 2rem;
+  padding-left: 0;
+  padding-right: 0;
+  border-radius: 9999px;
+}
+
+.eko-morph-spinner {
+  animation: eko-morph-spin 720ms linear infinite;
+}
+
+.eko-morph-icon-pop {
+  animation: eko-morph-pop 340ms cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
+}
+
+.eko-morph-check-path {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 0;
+  animation: eko-morph-check-draw 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.eko-morph-error-shake {
+  animation: eko-morph-shake 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
 /* Avoid expensive mobile scroll repaints from background-attachment: fixed on iOS/Android */
 @media (max-width: 767px) {
   body,
@@ -640,7 +784,8 @@
     opacity: 0;
   }
   .eko-float-cal-panel,
-  .eko-float-cal-fab {
+  .eko-float-cal-fab,
+  .eko-morph-btn {
     transition-duration: 0.01ms !important;
   }
 }
