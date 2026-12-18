@@ -14,6 +14,13 @@ interface MorphDownloadButtonProps {
 }
 
 const HEAVY_INSTALLER_RE = /\.(exe|msi|dmg|pkg)(\?|$)/i;
+const MIN_SPIN_MS = 700;
+const CHECK_LEAD_MS = 480;
+const RESET_AFTER_SUCCESS_MS = 1300;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 function parseFilenameFromHeader(disposition: string | null, fallbackUrl: string): string {
   if (disposition) {
@@ -44,10 +51,13 @@ export function MorphDownloadButton({
 }: MorphDownloadButtonProps) {
   const [state, setState] = useState<MorphState>("idle");
   const [errorTip, setErrorTip] = useState<string | null>(null);
+  const mountedRef = useRef(true);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, []);
@@ -55,6 +65,7 @@ export function MorphDownloadButton({
   const resetAfter = (ms: number) => {
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
+      if (!mountedRef.current) return;
       setState("idle");
       setErrorTip(null);
     }, ms);
@@ -84,7 +95,12 @@ export function MorphDownloadButton({
 
     if (isLocalUpload && !isHeavyInstaller) {
       try {
-        const res = await fetch(href, { credentials: "same-origin" });
+        const [res] = await Promise.all([
+          fetch(href, { credentials: "same-origin" }),
+          sleep(MIN_SPIN_MS),
+        ]);
+        if (!mountedRef.current) return;
+
         if (!res.ok) {
           let msg = isEn ? "Download failed" : "Gagal mengunduh";
           if (res.status === 429) {
@@ -102,11 +118,22 @@ export function MorphDownloadButton({
         }
 
         const blob = await res.blob();
+        if (!mountedRef.current) return;
+
         const filename = parseFilenameFromHeader(
           res.headers.get("content-disposition"),
           href
         );
         const blobUrl = URL.createObjectURL(blob);
+
+        // Show green checkmark morph first, then trigger save right after the checkmark completes
+        setState("success");
+        await sleep(CHECK_LEAD_MS);
+        if (!mountedRef.current) {
+          URL.revokeObjectURL(blobUrl);
+          return;
+        }
+
         const a = document.createElement("a");
         a.href = blobUrl;
         a.download = filename;
@@ -115,9 +142,9 @@ export function MorphDownloadButton({
         a.remove();
         setTimeout(() => URL.revokeObjectURL(blobUrl), 15_000);
 
-        setState("success");
-        resetAfter(1800);
+        resetAfter(RESET_AFTER_SUCCESS_MS);
       } catch {
+        if (!mountedRef.current) return;
         setErrorTip(isEn ? "Network error" : "Gangguan jaringan");
         setState("error");
         resetAfter(2200);
@@ -126,12 +153,16 @@ export function MorphDownloadButton({
     }
 
     // External URL or large local installer (.exe / .dmg):
-    // Keep browser native streaming download (zero tab RAM spike) while playing smooth morph feedback.
+    // Play full morph animation (spinner -> green checkmark) first, then start download / open tab.
+    await sleep(MIN_SPIN_MS);
+    if (!mountedRef.current) return;
+
+    setState("success");
+    await sleep(CHECK_LEAD_MS);
+    if (!mountedRef.current) return;
+
     triggerNativeDownload(href, !isLocalUpload);
-    timerRef.current = setTimeout(() => {
-      setState("success");
-      resetAfter(1700);
-    }, 680);
+    resetAfter(RESET_AFTER_SUCCESS_MS);
   };
 
   const isIdle = state === "idle";
