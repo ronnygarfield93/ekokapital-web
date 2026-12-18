@@ -1,13 +1,57 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Lock, Send, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Send } from "lucide-react";
 import type { Lang, SubmissionType } from "@/lib/types";
 
 interface SecureSubmissionFormProps {
   type: SubmissionType;
   lang: Lang;
   allowAnonymousOption?: boolean;
+}
+
+interface CachedCaptcha {
+  a: number;
+  b: number;
+  token: string;
+  expiresAt: number;
+}
+
+const CAPTCHA_CACHE_KEY = "eko_captcha_cache_v1";
+let inflightCaptchaRequest: Promise<CachedCaptcha | { error: string } | null> | null =
+  null;
+
+function readCachedCaptcha(): CachedCaptcha | null {
+  try {
+    const raw = window.sessionStorage.getItem(CAPTCHA_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<CachedCaptcha>;
+    if (
+      typeof parsed.a === "number" &&
+      typeof parsed.b === "number" &&
+      typeof parsed.token === "string" &&
+      typeof parsed.expiresAt === "number" &&
+      parsed.expiresAt > Date.now() + 30_000
+    ) {
+      return parsed as CachedCaptcha;
+    }
+    window.sessionStorage.removeItem(CAPTCHA_CACHE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+  return null;
+}
+
+function writeCachedCaptcha(data: CachedCaptcha | null): void {
+  try {
+    if (!data) {
+      window.sessionStorage.removeItem(CAPTCHA_CACHE_KEY);
+    } else {
+      window.sessionStorage.setItem(CAPTCHA_CACHE_KEY, JSON.stringify(data));
+    }
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 export function SecureSubmissionForm({
@@ -31,25 +75,61 @@ export function SecureSubmissionForm({
   const [error, setError] = useState<string | null>(null);
   const [ticketCode, setTicketCode] = useState<string | null>(null);
 
-  const loadCaptcha = async () => {
-    try {
-      const res = await fetch("/api/captcha", { cache: "no-store" });
-      if (!res.ok) {
-        if (res.status === 429) {
-          const errJson = await res.json().catch(() => null);
-          setError(
-            errJson?.error ||
-              (lang === "en"
-                ? "Too many CAPTCHA requests. Please try again in a few minutes."
-                : "Terlalu banyak permintaan CAPTCHA. Silakan coba lagi beberapa menit lagi.")
-          );
-        }
+  const loadCaptcha = async (forceRefresh = false) => {
+    if (!forceRefresh) {
+      const cached = readCachedCaptcha();
+      if (cached) {
+        setCaptchaA(cached.a);
+        setCaptchaB(cached.b);
+        setCaptchaToken(cached.token);
+        setCaptchaAnswer("");
         return;
       }
-      const json = await res.json();
-      setCaptchaA(json.a);
-      setCaptchaB(json.b);
-      setCaptchaToken(json.token);
+    } else {
+      writeCachedCaptcha(null);
+    }
+
+    try {
+      if (!inflightCaptchaRequest || forceRefresh) {
+        inflightCaptchaRequest = (async () => {
+          const res = await fetch("/api/captcha", { cache: "no-store" });
+          if (!res.ok) {
+            if (res.status === 429) {
+              const errJson = await res.json().catch(() => null);
+              return {
+                error:
+                  errJson?.error ||
+                  (lang === "en"
+                    ? "Too many CAPTCHA requests. Please try again in a few minutes."
+                    : "Terlalu banyak permintaan CAPTCHA. Silakan coba lagi beberapa menit lagi."),
+              };
+            }
+            return null;
+          }
+          const json = await res.json();
+          const ttlSec = typeof json.expiresInSec === "number" ? json.expiresInSec : 300;
+          const fresh: CachedCaptcha = {
+            a: json.a,
+            b: json.b,
+            token: json.token,
+            expiresAt: Date.now() + ttlSec * 1000,
+          };
+          writeCachedCaptcha(fresh);
+          return fresh;
+        })().finally(() => {
+          inflightCaptchaRequest = null;
+        });
+      }
+
+      const result = await inflightCaptchaRequest;
+      if (!result) return;
+      if ("error" in result) {
+        setError(result.error);
+        return;
+      }
+      setCaptchaA(result.a);
+      setCaptchaB(result.b);
+      setCaptchaToken(result.token);
       setCaptchaAnswer("");
     } catch {
       // Retry on next interaction
@@ -57,7 +137,8 @@ export function SecureSubmissionForm({
   };
 
   useEffect(() => {
-    loadCaptcha();
+    loadCaptcha(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const isEn = lang === "en";
@@ -88,8 +169,9 @@ export function SecureSubmissionForm({
       const json = await res.json();
       if (!res.ok) {
         setError(json.error || (isEn ? "Failed to submit form." : "Gagal mengirim formulir."));
-        await loadCaptcha();
+        await loadCaptcha(true);
       } else {
+        writeCachedCaptcha(null);
         setTicketCode(json.ticket_code);
         setFullName("");
         setEmail("");
@@ -146,18 +228,6 @@ export function SecureSubmissionForm({
       onSubmit={handleSubmit}
       className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-card sm:p-8"
     >
-      <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-        <div className="flex items-center gap-2 text-navy-800">
-          <ShieldCheck className="h-5 w-5 text-gold-500" />
-          <span className="text-sm font-semibold">
-            {isEn ? "Encrypted & Validated Form" : "Formulir Terenkripsi & Tervalidasi"}
-          </span>
-        </div>
-        <span className="inline-flex items-center gap-1 rounded-full bg-navy-50 px-2.5 py-1 text-[11px] font-semibold text-navy-700">
-          <Lock className="h-3 w-3" /> HTTPS
-        </span>
-      </div>
-
       {/* Hidden honeypot for bots */}
       <div className="hidden" aria-hidden="true">
         <label htmlFor={`hp-${type}`}>Website</label>
@@ -330,8 +400,8 @@ export function SecureSubmissionForm({
             ? "Submitting..."
             : "Mengirim..."
           : isEn
-            ? "Submit Securely"
-            : "Kirim Secara Aman"}
+            ? "Submit"
+            : "Kirim"}
       </button>
     </form>
   );

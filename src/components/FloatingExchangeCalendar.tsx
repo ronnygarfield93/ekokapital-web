@@ -141,6 +141,22 @@ export function FloatingExchangeCalendar({
     return () => clearInterval(timer);
   }, [holidays, serverNowMs]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsOpen(false);
+        try {
+          window.sessionStorage.setItem(DISMISSED_KEY, "1");
+        } catch {
+          // Ignore storage errors
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen]);
+
   const holidayMap = useMemo(() => {
     const map = new Map<string, ExchangeHolidayItem>();
     for (const h of holidays) {
@@ -196,12 +212,15 @@ export function FloatingExchangeCalendar({
   };
 
   return (
-    <div className="fixed bottom-4 right-4 z-40 flex flex-col items-end">
-      {isOpen ? (
-        <aside
-          aria-label={isEn ? "IDX Holiday Calendar Widget" : "Widget Kalender Libur Bursa BEI"}
-          className="eko-liquid-card w-[244px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl shadow-2xl shadow-navy-950/25 sm:w-[252px]"
-        >
+    <div className="pointer-events-none fixed bottom-4 right-4 z-40">
+      {/* Animated Popover Calendar Card */}
+      <aside
+        aria-label={isEn ? "IDX Holiday Calendar Widget" : "Widget Kalender Libur Bursa BEI"}
+        aria-hidden={!isOpen}
+        className={`eko-liquid-card eko-float-cal-panel w-[244px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl shadow-2xl shadow-navy-950/25 sm:w-[252px] ${
+          isOpen ? "eko-float-cal-panel-open" : "eko-float-cal-panel-closed"
+        }`}
+      >
           {/* Compact Header */}
           <div className="bg-eko-hero relative flex items-center justify-between gap-2 px-3 py-2 text-white">
             <div className="eko-liquid-hero-sheen pointer-events-none absolute inset-0" />
@@ -225,9 +244,10 @@ export function FloatingExchangeCalendar({
             </div>
             <button
               type="button"
+              tabIndex={isOpen ? 0 : -1}
               onClick={handleClose}
               aria-label={isEn ? "Minimize calendar" : "Tutup kalender mini"}
-              className="relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white transition hover:bg-white/20"
+              className="relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white transition-all duration-200 hover:rotate-90 hover:bg-white/20 active:scale-90"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -382,9 +402,10 @@ export function FloatingExchangeCalendar({
 
             {/* Clean Footer Edge */}
             <div className="flex items-center justify-between pt-0.5 text-[11px]">
-              <span className="font-medium text-slate-500">08:45–16:15 WIB</span>
+              <span className="font-medium text-slate-600">08:45–16:15 WIB</span>
               <Link
                 href="/layanan/kalender-bursa"
+                tabIndex={isOpen ? 0 : -1}
                 className="inline-flex items-center gap-1 rounded-lg bg-navy-900 px-2.5 py-1 font-bold text-white transition hover:bg-navy-800"
               >
                 <span>{isEn ? "Full" : "Lengkap"}</span>
@@ -392,33 +413,42 @@ export function FloatingExchangeCalendar({
               </Link>
             </div>
           </div>
-        </aside>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setIsOpen(true)}
-          aria-label={
-            isEn ? "Open IDX Holiday Calendar" : "Buka Kalender Libur Bursa BEI"
-          }
-          title={
-            marketOpen
-              ? isEn
-                ? "IDX Holiday Calendar — Market Open"
-                : "Kalender Libur Bursa BEI — Jam Perdagangan Aktif"
-              : isEn
-                ? "IDX Holiday Calendar — Market Closed / Holiday"
-                : "Kalender Libur Bursa BEI — Tutup / Libur"
-          }
-          className="relative flex h-10 w-10 items-center justify-center rounded-full border-2 border-gold-400/75 bg-navy-900 text-gold-300 shadow-lg shadow-navy-950/30 transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:bg-navy-800 active:scale-95"
-        >
-          <CalendarDays className="h-4 w-4" />
+      </aside>
+
+      {/* Animated Collapsed 40x40 Corner Icon */}
+      <button
+        type="button"
+        tabIndex={isOpen ? -1 : 0}
+        aria-hidden={isOpen}
+        onClick={() => setIsOpen(true)}
+        aria-label={
+          isEn ? "Open IDX Holiday Calendar" : "Buka Kalender Libur Bursa BEI"
+        }
+        title={
+          marketOpen
+            ? isEn
+              ? "IDX Holiday Calendar — Market Open"
+              : "Kalender Libur Bursa BEI — Jam Perdagangan Aktif"
+            : isEn
+              ? "IDX Holiday Calendar — Market Closed / Holiday"
+              : "Kalender Libur Bursa BEI — Tutup / Libur"
+        }
+        className={`eko-float-cal-fab absolute bottom-0 right-0 flex h-10 w-10 items-center justify-center rounded-full border-2 border-gold-400/75 bg-navy-900 text-gold-300 shadow-lg shadow-navy-950/30 hover:bg-navy-800 ${
+          isOpen ? "eko-float-cal-fab-hidden" : "eko-float-cal-fab-visible"
+        }`}
+      >
+        <CalendarDays className="h-4 w-4" />
+        <span className="absolute -right-0.5 -top-0.5 flex h-3 w-3">
+          {marketOpen && (
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+          )}
           <span
-            className={`absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white ${
+            className={`relative inline-flex h-3 w-3 rounded-full border-2 border-white ${
               marketOpen ? "bg-emerald-500" : "bg-rose-500"
             }`}
           />
-        </button>
-      )}
+        </span>
+      </button>
     </div>
   );
 }

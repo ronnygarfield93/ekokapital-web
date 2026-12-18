@@ -19,12 +19,8 @@ export function SiteFooter({ lang }: SiteFooterProps) {
       {/* Regulators Bar */}
       <div className="border-b border-white/10 bg-white/[0.04] backdrop-blur-sm">
         <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
-          <div className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-center">
-            <div className="flex items-center gap-2.5 text-xs font-bold uppercase tracking-wider text-gold-300">
-              <ShieldCheck className="h-4 w-4 shrink-0" />
-              <span>{t.home.regulatorsTitle}</span>
-            </div>
-            <div className="grid w-full grid-cols-2 gap-2.5 sm:grid-cols-3 lg:w-auto lg:grid-cols-6">
+          <div className="flex items-center justify-center">
+            <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-3 lg:w-auto lg:grid-cols-6">
               {REGULATORS.map((reg) => (
                 <a
                   key={reg.code}
@@ -33,7 +29,7 @@ export function SiteFooter({ lang }: SiteFooterProps) {
                   rel="noopener noreferrer"
                   aria-label={lang === "en" ? reg.nameEn : reg.nameId}
                   title={lang === "en" ? reg.nameEn : reg.nameId}
-                  className="inline-flex h-12 w-full items-center justify-center rounded-xl border border-white/15 bg-white/95 px-2.5 py-2 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:scale-105 hover:border-gold-300 hover:bg-white hover:shadow-lg hover:shadow-black/25 active:scale-95 lg:w-[108px] xl:w-[116px]"
+                  className="inline-flex h-12 w-full items-center justify-center rounded-xl border border-white/15 bg-white/95 px-2.5 py-2 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:scale-105 hover:border-gold-300 hover:bg-white hover:shadow-lg hover:shadow-black/25 active:scale-95 lg:w-[116px] xl:w-[128px]"
                 >
                   <img
                     src={reg.logo}

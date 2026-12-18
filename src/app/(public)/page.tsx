@@ -144,10 +144,6 @@ export default async function HomePage() {
                   {t.home.heroSecondaryCta}
                 </Link>
               </div>
-
-              <p className="mt-6 text-xs text-navy-200/85">
-                {t.ojkBadge} • {COMPANY_INFO.ojkLicense}
-              </p>
             </div>
 
             {/* Right Institutional Highlight Card */}

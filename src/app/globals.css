@@ -475,9 +475,71 @@
   animation-play-state: paused;
 }
 
+/* Floating Exchange Calendar — Smooth Spring Open/Close Morph */
+.eko-float-cal-panel {
+  transform-origin: bottom right;
+  transition:
+    transform 380ms cubic-bezier(0.34, 1.28, 0.64, 1),
+    opacity 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 260ms ease;
+  will-change: transform, opacity;
+}
+
+.eko-float-cal-panel-closed {
+  opacity: 0;
+  transform: translate3d(6px, 14px, 0) scale(0.72);
+  filter: blur(4px);
+  pointer-events: none;
+  transition:
+    transform 240ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 200ms ease,
+    filter 200ms ease;
+}
+
+.eko-float-cal-panel-open {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  filter: blur(0px);
+  pointer-events: auto;
+}
+
+.eko-float-cal-fab {
+  transform-origin: center;
+  transition:
+    transform 340ms cubic-bezier(0.34, 1.4, 0.64, 1),
+    opacity 220ms ease,
+    background-color 200ms ease,
+    box-shadow 200ms ease;
+  will-change: transform, opacity;
+}
+
+.eko-float-cal-fab-hidden {
+  opacity: 0;
+  transform: scale(0.45) rotate(-45deg);
+  pointer-events: none;
+}
+
+.eko-float-cal-fab-visible {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+  pointer-events: auto;
+}
+
+.eko-float-cal-fab-visible:hover {
+  transform: translateY(-2px) scale(1.08);
+}
+
+.eko-float-cal-fab-visible:active {
+  transform: scale(0.92);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .eko-ambient-float,
   .eko-ambient-float-delayed {
     animation: none !important;
+  }
+  .eko-float-cal-panel,
+  .eko-float-cal-fab {
+    transition-duration: 0.01ms !important;
   }
 }

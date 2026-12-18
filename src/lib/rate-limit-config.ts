@@ -29,9 +29,10 @@ export const RATE_LIMITS = {
     maxRequests: 3,
     windowMs: 5 * 60 * 1000,
   },
-  // Permintaan CAPTCHA: maks 10 kali per 5 menit per IP
+  // Permintaan CAPTCHA: maks 30 kali per 5 menit per IP (mendukung kantor dengan IP NAT bersama;
+  // proteksi spam utama tetap ketat di endpoint submissions maks 6x / 10 menit + one-time nonce)
   captcha: {
-    maxRequests: 10,
+    maxRequests: 30,
     windowMs: 5 * 60 * 1000,
   },
   // Form pengaduan / WBS / kontak: maks 6 kali per 10 menit per IP
