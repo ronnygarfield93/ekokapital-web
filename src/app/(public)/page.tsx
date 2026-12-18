@@ -22,12 +22,17 @@ import { dictionary, pickLang } from "@/lib/i18n";
 import { getServerLang } from "@/lib/server-lang";
 import { COMPANY_INFO, MANAGEMENT } from "@/lib/company-data";
 import {
+  getActiveSeasonalTheme,
   getActiveWppeStaff,
   getPublishedPosts,
 } from "@/lib/queries";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { HeroStockChartBg } from "@/components/HeroStockChartBg";
 import { GovernanceTraderBg } from "@/components/GovernanceTraderBg";
+import { ChristmasHeroDecor } from "@/components/ChristmasHeroDecor";
+import { ChristmasBodyDecor } from "@/components/ChristmasBodyDecor";
+import { IndependenceHeroDecor } from "@/components/IndependenceHeroDecor";
+import { IndependenceBodyDecor } from "@/components/IndependenceBodyDecor";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +42,7 @@ export default async function HomePage() {
   const isEn = lang === "en";
   const latestPosts = getPublishedPosts({ limit: 3 });
   const wppeCount = getActiveWppeStaff().length;
+  const { activeTheme } = getActiveSeasonalTheme();
 
   const services = [
     {
@@ -117,10 +123,12 @@ export default async function HomePage() {
       {/* HERO SECTION */}
       <section className="bg-eko-hero relative overflow-hidden text-white">
         <HeroStockChartBg />
+        {activeTheme === "christmas" && <ChristmasHeroDecor variant="home" />}
+        {activeTheme === "independence" && <IndependenceHeroDecor variant="home" />}
         <div className="eko-ambient-float absolute -right-28 -top-12 h-[540px] w-[540px] rounded-full bg-gold-400/20 blur-3xl" />
         <div className="eko-ambient-float-delayed absolute -left-24 bottom-0 h-96 w-96 rounded-full bg-sky-400/20 blur-3xl" />
 
-        <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+        <div className="relative z-10 mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
           <div className="grid items-center gap-12 lg:grid-cols-12">
             {/* Left Copy */}
             <div className="lg:col-span-7">
@@ -271,6 +279,8 @@ export default async function HomePage() {
 
       {/* CORE SERVICES */}
       <section className="relative overflow-hidden py-20">
+        {activeTheme === "christmas" && <ChristmasBodyDecor variant="light-section" />}
+        {activeTheme === "independence" && <IndependenceBodyDecor variant="light-section" />}
         <div className="pointer-events-none absolute -left-20 top-16 h-72 w-72 rounded-full bg-sky-300/35 blur-3xl" />
         <div className="pointer-events-none absolute right-8 bottom-6 h-80 w-80 rounded-full bg-gold-300/30 blur-3xl" />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -325,6 +335,8 @@ export default async function HomePage() {
       {/* GOVERNANCE & OJK COMPLIANCE SECTION */}
       <section className="bg-eko-hero relative overflow-hidden py-20 text-white">
         <GovernanceTraderBg />
+        {activeTheme === "christmas" && <ChristmasBodyDecor variant="dark-section" />}
+        {activeTheme === "independence" && <IndependenceBodyDecor variant="dark-section" />}
         <div className="eko-ambient-float absolute -left-24 -top-16 h-80 w-80 rounded-full bg-emerald-400/10 blur-3xl" />
         <div className="eko-ambient-float-delayed absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-gold-400/15 blur-3xl" />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -471,6 +483,8 @@ export default async function HomePage() {
 
       {/* LATEST NEWS & EDUCATION */}
       <section className="relative overflow-hidden border-t border-white/80 py-20">
+        {activeTheme === "christmas" && <ChristmasBodyDecor variant="light-section" />}
+        {activeTheme === "independence" && <IndependenceBodyDecor variant="light-section" />}
         <div className="pointer-events-none absolute -left-16 top-10 h-80 w-80 rounded-full bg-sky-400/30 blur-3xl" />
         <div className="pointer-events-none absolute left-1/2 top-24 h-72 w-72 -translate-x-1/2 rounded-full bg-indigo-300/25 blur-3xl" />
         <div className="pointer-events-none absolute -right-12 bottom-6 h-80 w-80 rounded-full bg-gold-300/35 blur-3xl" />

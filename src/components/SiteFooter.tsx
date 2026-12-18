@@ -1,21 +1,47 @@
 import Link from "next/link";
 import { Mail, MapPin, Phone, ShieldCheck } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
+import { ChristmasFooterDecor } from "./ChristmasFooterDecor";
+import { IndependenceFooterDecor } from "./IndependenceFooterDecor";
 import { dictionary } from "@/lib/i18n";
 import { COMPANY_INFO, REGULATORS } from "@/lib/company-data";
-import type { Lang } from "@/lib/types";
+import type { Lang, SeasonalThemeKey, SeasonalThemeScope } from "@/lib/types";
 
 interface SiteFooterProps {
   lang: Lang;
+  activeTheme?: SeasonalThemeKey;
+  themeScope?: SeasonalThemeScope;
 }
 
-export function SiteFooter({ lang }: SiteFooterProps) {
+export function SiteFooter({
+  lang,
+  activeTheme = "none",
+  themeScope = "all",
+}: SiteFooterProps) {
   const t = dictionary[lang];
   const year = new Date().getFullYear();
 
   return (
-    <footer className="bg-eko-footer text-slate-300">
-      <div className="h-1 w-full bg-gradient-to-r from-navy-800 via-gold-400 to-navy-700" />
+    <footer className="bg-eko-footer relative overflow-hidden text-slate-300">
+      <div
+        className={`h-1 w-full ${
+          activeTheme === "christmas"
+            ? "bg-gradient-to-r from-emerald-800 via-gold-400 to-rose-700"
+            : activeTheme === "independence"
+              ? "bg-gradient-to-r from-red-700 via-white to-red-700"
+              : "bg-gradient-to-r from-navy-800 via-gold-400 to-navy-700"
+        }`}
+      />
+      <ChristmasFooterDecor
+        activeTheme={activeTheme}
+        scope={themeScope}
+        position="top"
+      />
+      <IndependenceFooterDecor
+        activeTheme={activeTheme}
+        scope={themeScope}
+        position="top"
+      />
       {/* Regulators Bar */}
       <div className="border-b border-white/10 bg-white/[0.04] backdrop-blur-sm">
         <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
@@ -180,8 +206,19 @@ export function SiteFooter({ lang }: SiteFooterProps) {
         </div>
       </div>
 
+      <ChristmasFooterDecor
+        activeTheme={activeTheme}
+        scope={themeScope}
+        position="bottom"
+      />
+      <IndependenceFooterDecor
+        activeTheme={activeTheme}
+        scope={themeScope}
+        position="bottom"
+      />
+
       {/* Bottom Legal Bar */}
-      <div className="border-t border-navy-800/80">
+      <div className="relative z-10 border-t border-navy-800/80 bg-navy-950/35">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-5 text-xs text-slate-400 sm:flex-row sm:px-6 lg:px-8">
           <p>
             © {year} PT Ekokapital Sekuritas. {t.footer.rights}

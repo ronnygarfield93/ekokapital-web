@@ -22,6 +22,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Smartphone,
+  Sparkles,
   Trash2,
   Upload,
   Users,
@@ -38,6 +39,8 @@ import type {
   NoticeItem,
   PostCategory,
   PostItem,
+  SeasonalThemeKey,
+  SeasonalThemeScope,
   SubmissionItem,
   SubmissionStatus,
   WppeStaffItem,
@@ -49,6 +52,7 @@ type TabKey =
   | "documents"
   | "wppe"
   | "org_structure"
+  | "seasonal_theme"
   | "notices"
   | "holidays"
   | "submissions"
@@ -167,6 +171,17 @@ export function AdminDashboardClient({
   const [orgSaving, setOrgSaving] = useState(false);
   const [orgError, setOrgError] = useState<string | null>(null);
 
+  // Seasonal theme state
+  const [themeKey, setThemeKey] = useState<SeasonalThemeKey>("none");
+  const [themeActiveNow, setThemeActiveNow] = useState<SeasonalThemeKey>("none");
+  const [themeScope, setThemeScope] = useState<SeasonalThemeScope>("all");
+  const [themeGreetingId, setThemeGreetingId] = useState("");
+  const [themeGreetingEn, setThemeGreetingEn] = useState("");
+  const [themeStartDate, setThemeStartDate] = useState("");
+  const [themeEndDate, setThemeEndDate] = useState("");
+  const [themeUpdatedAt, setThemeUpdatedAt] = useState<string | null>(null);
+  const [themeSaving, setThemeSaving] = useState(false);
+
   // Password form state
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -197,13 +212,14 @@ export function AdminDashboardClient({
   };
 
   const loadAll = useCallback(async () => {
-    const [pRes, dRes, wRes, nRes, hRes, oRes, sRes, lRes, tRes] = await Promise.all([
+    const [pRes, dRes, wRes, nRes, hRes, oRes, stRes, sRes, lRes, tRes] = await Promise.all([
       fetch("/api/admin/posts"),
       fetch("/api/admin/documents"),
       fetch("/api/admin/wppe"),
       fetch("/api/admin/notices"),
       fetch("/api/admin/holidays"),
       fetch("/api/admin/org-structure"),
+      fetch("/api/admin/seasonal-theme"),
       fetch("/api/admin/submissions"),
       fetch("/api/admin/audit-logs"),
       fetch("/api/admin/2fa"),
@@ -214,13 +230,14 @@ export function AdminDashboardClient({
       return;
     }
 
-    const [pJ, dJ, wJ, nJ, hJ, oJ, sJ, lJ, tJ] = await Promise.all([
+    const [pJ, dJ, wJ, nJ, hJ, oJ, stJ, sJ, lJ, tJ] = await Promise.all([
       pRes.json(),
       dRes.json(),
       wRes.json(),
       nRes.json(),
       hRes.ok ? hRes.json() : Promise.resolve({ holidays: [] }),
       oRes.ok ? oRes.json() : Promise.resolve(null),
+      stRes.ok ? stRes.json() : Promise.resolve(null),
       sRes.json(),
       lRes.json(),
       tRes.ok ? tRes.json() : Promise.resolve(null),
@@ -235,6 +252,16 @@ export function AdminDashboardClient({
       setOrgImageUrl(oJ.image_url);
       setOrgIsCustom(Boolean(oJ.is_custom));
       setOrgUpdatedAt(oJ.updated_at || null);
+    }
+    if (stJ?.setting) {
+      setThemeKey(stJ.setting.theme || "none");
+      setThemeActiveNow(stJ.active_theme || "none");
+      setThemeScope(stJ.setting.scope || "all");
+      setThemeGreetingId(stJ.setting.greeting_id || "");
+      setThemeGreetingEn(stJ.setting.greeting_en || "");
+      setThemeStartDate(stJ.setting.start_date || "");
+      setThemeEndDate(stJ.setting.end_date || "");
+      setThemeUpdatedAt(stJ.setting.updated_at || null);
     }
     setSubmissions(sJ.submissions || []);
     setAuditLogs(lJ.logs || []);
@@ -1219,6 +1246,88 @@ export function AdminDashboardClient({
     }
   };
 
+  const DEFAULT_GREETINGS: Record<
+    Exclude<SeasonalThemeKey, "none">,
+    { id: string; en: string }
+  > = {
+    christmas: {
+      id: "Selamat Hari Natal 2026 & Menyongsong Tahun Baru 2027 — PT Ekokapital Sekuritas",
+      en: "Merry Christmas 2026 & Happy New Year 2027 — PT Ekokapital Sekuritas",
+    },
+    independence: {
+      id: "Dirgahayu Kemerdekaan Republik Indonesia (17 Agustus) — PT Ekokapital Sekuritas",
+      en: "Happy Indonesian Independence Day (17 August) — PT Ekokapital Sekuritas",
+    },
+  };
+
+  const handleSelectThemeCard = (next: SeasonalThemeKey) => {
+    setThemeKey(next);
+    if (next === "none") return;
+    const allDefaultsId = Object.values(DEFAULT_GREETINGS).map((g) => g.id);
+    const allDefaultsEn = Object.values(DEFAULT_GREETINGS).map((g) => g.en);
+    if (!themeGreetingId.trim() || allDefaultsId.includes(themeGreetingId.trim())) {
+      setThemeGreetingId(DEFAULT_GREETINGS[next].id);
+    }
+    if (!themeGreetingEn.trim() || allDefaultsEn.includes(themeGreetingEn.trim())) {
+      setThemeGreetingEn(DEFAULT_GREETINGS[next].en);
+    }
+  };
+
+  const saveSeasonalThemePayload = async (override?: Partial<{
+    theme: SeasonalThemeKey;
+    scope: SeasonalThemeScope;
+    greeting_id: string;
+    greeting_en: string;
+    start_date: string;
+    end_date: string;
+  }>) => {
+    setThemeSaving(true);
+    try {
+      const payload = {
+        theme: override?.theme ?? themeKey,
+        scope: override?.scope ?? themeScope,
+        greeting_id: override?.greeting_id ?? themeGreetingId,
+        greeting_en: override?.greeting_en ?? themeGreetingEn,
+        start_date: override?.start_date ?? themeStartDate,
+        end_date: override?.end_date ?? themeEndDate,
+      };
+      const res = await fetch("/api/admin/seasonal-theme", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        flash(json.error || "Gagal menyimpan pengaturan tema musiman.", true);
+      } else {
+        if (json.setting) {
+          setThemeKey(json.setting.theme);
+          setThemeActiveNow(json.active_theme);
+          setThemeScope(json.setting.scope);
+          setThemeGreetingId(json.setting.greeting_id || "");
+          setThemeGreetingEn(json.setting.greeting_en || "");
+          setThemeStartDate(json.setting.start_date || "");
+          setThemeEndDate(json.setting.end_date || "");
+          setThemeUpdatedAt(json.setting.updated_at || null);
+        }
+        flash(
+          payload.theme === "none"
+            ? "Tema musiman dinonaktifkan — website kembali ke tampilan normal."
+            : "Pengaturan Tema Musiman berhasil disimpan dan langsung aktif di website."
+        );
+      }
+    } catch {
+      flash("Gagal terhubung ke server saat menyimpan tema musiman.", true);
+    } finally {
+      setThemeSaving(false);
+    }
+  };
+
+  const handleSaveSeasonalTheme = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await saveSeasonalThemePayload();
+  };
+
   const unreadCount = submissions.filter((s) => s.status === "new").length;
 
   const navItems: Array<{ key: TabKey; label: string; icon: typeof LayoutDashboard; badge?: number }> = [
@@ -1227,6 +1336,7 @@ export function AdminDashboardClient({
     { key: "documents", label: "Dokumen & Laporan PDF", icon: FileSpreadsheet },
     { key: "wppe", label: "Karyawan WPPE", icon: Users },
     { key: "org_structure", label: "Struktur Organisasi", icon: Network },
+    { key: "seasonal_theme", label: "Tema Musiman", icon: Sparkles },
     { key: "notices", label: "Peringatan & Banner", icon: Bell },
     { key: "holidays", label: "Kalender Libur Bursa", icon: CalendarDays },
     { key: "submissions", label: "Kotak Masuk & WBS", icon: Inbox, badge: unreadCount },
@@ -2368,6 +2478,220 @@ export function AdminDashboardClient({
                     />
                   </div>
                 </div>
+              </div>
+            )}
+
+            {/* SEASONAL THEME */}
+            {tab === "seasonal_theme" && (
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                          themeActiveNow === "christmas"
+                            ? "bg-emerald-100 text-emerald-800"
+                            : themeActiveNow === "independence"
+                              ? "bg-red-100 text-red-800"
+                              : "bg-slate-100 text-slate-600"
+                        }`}
+                      >
+                        {themeActiveNow === "christmas"
+                          ? "SEDANG AKTIF — Natal & Tahun Baru"
+                          : themeActiveNow === "independence"
+                            ? "SEDANG AKTIF — 17 Agustus (HUT RI)"
+                            : "NONAKTIF (Tampilan Normal)"}
+                      </span>
+                      {themeUpdatedAt && (
+                        <span className="text-xs text-slate-400">
+                          Diperbarui: {themeUpdatedAt}
+                        </span>
+                      )}
+                    </div>
+                    <h2 className="mt-2 font-serif text-xl font-bold text-navy-900">
+                      Pengaturan Tema Musiman Website
+                    </h2>
+                    <p className="mt-1 text-xs text-slate-600">
+                      Tambahkan dekorasi event musiman (Natal &amp; Tahun Baru, 17 Agustus HUT RI, dll.) tanpa mengubah tata letak website. Matikan kapan saja dengan 1 klik.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href="/"
+                      target="_blank"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-navy-800 hover:bg-slate-50"
+                    >
+                      Lihat Website
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </Link>
+                    {themeKey !== "none" && (
+                      <button
+                        type="button"
+                        disabled={themeSaving}
+                        onClick={() => saveSeasonalThemePayload({ theme: "none" })}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-60"
+                      >
+                        Matikan Tema Sekarang
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <form
+                  onSubmit={handleSaveSeasonalTheme}
+                  className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+                >
+                  <div>
+                    <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-600">
+                      Pilih Tema Aktif
+                    </label>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      <button
+                        type="button"
+                        onClick={() => handleSelectThemeCard("none")}
+                        className={`rounded-xl border p-4 text-left transition ${
+                          themeKey === "none"
+                            ? "border-navy-700 bg-navy-50 ring-2 ring-navy-700/20"
+                            : "border-slate-200 bg-white hover:border-slate-300"
+                        }`}
+                      >
+                        <p className="text-sm font-bold text-navy-900">
+                          Nonaktif (Normal)
+                        </p>
+                        <p className="mt-1 text-xs text-slate-600">
+                          Tampilan korporat standar — 0 KB beban tambahan di hari biasa.
+                        </p>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectThemeCard("christmas")}
+                        className={`rounded-xl border p-4 text-left transition ${
+                          themeKey === "christmas"
+                            ? "border-emerald-600 bg-emerald-50/70 ring-2 ring-emerald-600/20"
+                            : "border-slate-200 bg-white hover:border-slate-300"
+                        }`}
+                      >
+                        <p className="text-sm font-bold text-navy-900">
+                          Natal &amp; Tahun Baru
+                        </p>
+                        <p className="mt-1 text-xs text-slate-600">
+                          Salju turun, pohon Natal + kado, snowman, lampu hangat, &amp; Santa Claus keliling halaman.
+                        </p>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectThemeCard("independence")}
+                        className={`rounded-xl border p-4 text-left transition ${
+                          themeKey === "independence"
+                            ? "border-red-600 bg-red-50/70 ring-2 ring-red-600/20"
+                            : "border-slate-200 bg-white hover:border-slate-300"
+                        }`}
+                      >
+                        <p className="text-sm font-bold text-navy-900">
+                          17 Agustus (HUT RI)
+                        </p>
+                        <p className="mt-1 text-xs text-slate-600">
+                          Balon Merah-Putih, Monas, kembang api, bendera bunting, Lomba 17-an di Footer, &amp; Helikopter pembawa bendera Indonesia keliling halaman.
+                        </p>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-600">
+                      Cakupan Halaman
+                    </label>
+                    <div className="flex flex-wrap gap-3">
+                      <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold text-navy-900">
+                        <input
+                          type="radio"
+                          name="seasonal_scope"
+                          checked={themeScope === "all"}
+                          onChange={() => setThemeScope("all")}
+                          className="text-navy-800"
+                        />
+                        <span>Seluruh Halaman Publik (Penuh di Beranda, Ringkas di Halaman Dalam)</span>
+                      </label>
+                      <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold text-navy-900">
+                        <input
+                          type="radio"
+                          name="seasonal_scope"
+                          checked={themeScope === "home"}
+                          onChange={() => setThemeScope("home")}
+                          className="text-navy-800"
+                        />
+                        <span>Halaman Beranda Saja</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-700">
+                        Teks Pita Ucapan (Bahasa Indonesia) — kosongkan jika tanpa pita
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={180}
+                        value={themeGreetingId}
+                        onChange={(e) => setThemeGreetingId(e.target.value)}
+                        placeholder="Selamat Hari Natal 2026 & Menyongsong Tahun Baru 2027 — PT Ekokapital Sekuritas"
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-navy-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-700">
+                        Greeting Ribbon Text (English) — leave blank to hide
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={180}
+                        value={themeGreetingEn}
+                        onChange={(e) => setThemeGreetingEn(e.target.value)}
+                        placeholder="Merry Christmas 2026 & Happy New Year 2027 — PT Ekokapital Sekuritas"
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-navy-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-700">
+                        Tanggal Mulai Otomatis (Opsional — WIB)
+                      </label>
+                      <input
+                        type="date"
+                        value={themeStartDate}
+                        onChange={(e) => setThemeStartDate(e.target.value)}
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-navy-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-700">
+                        Tanggal Berakhir Otomatis (Opsional — WIB)
+                      </label>
+                      <input
+                        type="date"
+                        value={themeEndDate}
+                        onChange={(e) => setThemeEndDate(e.target.value)}
+                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-navy-500"
+                      />
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    Tip: Kosongkan tanggal mulai &amp; berakhir untuk menyalakan/mematikan secara manual. Jika diisi, tema akan otomatis nonaktif setelah tanggal berakhir terlewati.
+                  </p>
+
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={themeSaving}
+                      className="rounded-xl bg-navy-900 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-navy-800 disabled:opacity-60"
+                    >
+                      {themeSaving ? "Menyimpan..." : "Simpan Pengaturan Tema"}
+                    </button>
+                  </div>
+                </form>
               </div>
             )}
 

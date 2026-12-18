@@ -6,6 +6,9 @@ import type {
   NoticeItem,
   PostCategory,
   PostItem,
+  SeasonalThemeKey,
+  SeasonalThemeScope,
+  SeasonalThemeSetting,
   WppeStaffItem,
 } from "./types";
 
@@ -166,4 +169,82 @@ export function getOrgStructureSetting(): {
     isCustom: false,
     updatedAt: null,
   };
+}
+
+export const DEFAULT_SEASONAL_THEME: SeasonalThemeSetting = {
+  theme: "christmas",
+  scope: "all",
+  greeting_id:
+    "Selamat Hari Natal 2026 & Menyongsong Tahun Baru 2027 — PT Ekokapital Sekuritas",
+  greeting_en:
+    "Merry Christmas 2026 & Happy New Year 2027 — PT Ekokapital Sekuritas",
+  start_date: null,
+  end_date: null,
+  updated_at: null,
+};
+
+export function getSeasonalThemeSetting(): SeasonalThemeSetting {
+  const db = getDb();
+  const row = db
+    .prepare(
+      "SELECT setting_value, updated_at FROM site_settings WHERE setting_key = 'seasonal_theme'"
+    )
+    .get() as { setting_value: string; updated_at: string } | undefined;
+
+  if (!row?.setting_value) {
+    return { ...DEFAULT_SEASONAL_THEME };
+  }
+
+  try {
+    const parsed = JSON.parse(row.setting_value) as Partial<SeasonalThemeSetting>;
+    const theme: SeasonalThemeKey =
+      parsed.theme === "christmas" ||
+      parsed.theme === "independence" ||
+      parsed.theme === "none"
+        ? parsed.theme
+        : DEFAULT_SEASONAL_THEME.theme;
+    const scope: SeasonalThemeScope =
+      parsed.scope === "home" || parsed.scope === "all" ? parsed.scope : "all";
+    return {
+      theme,
+      scope,
+      greeting_id:
+        typeof parsed.greeting_id === "string"
+          ? parsed.greeting_id
+          : DEFAULT_SEASONAL_THEME.greeting_id,
+      greeting_en:
+        typeof parsed.greeting_en === "string"
+          ? parsed.greeting_en
+          : DEFAULT_SEASONAL_THEME.greeting_en,
+      start_date:
+        typeof parsed.start_date === "string" && parsed.start_date.trim()
+          ? parsed.start_date.trim()
+          : null,
+      end_date:
+        typeof parsed.end_date === "string" && parsed.end_date.trim()
+          ? parsed.end_date.trim()
+          : null,
+      updated_at: row.updated_at ?? null,
+    };
+  } catch {
+    return { ...DEFAULT_SEASONAL_THEME };
+  }
+}
+
+export function getActiveSeasonalTheme(todayIso?: string): {
+  activeTheme: SeasonalThemeKey;
+  setting: SeasonalThemeSetting;
+} {
+  const setting = getSeasonalThemeSetting();
+  if (setting.theme === "none") {
+    return { activeTheme: "none", setting };
+  }
+  const today = todayIso || getJakartaTodayIso();
+  if (setting.start_date && today < setting.start_date) {
+    return { activeTheme: "none", setting };
+  }
+  if (setting.end_date && today > setting.end_date) {
+    return { activeTheme: "none", setting };
+  }
+  return { activeTheme: setting.theme, setting };
 }

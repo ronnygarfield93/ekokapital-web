@@ -122,3 +122,16 @@ export interface ExchangeHolidayItem {
   created_at: string;
   updated_at: string;
 }
+
+export type SeasonalThemeKey = "none" | "christmas" | "independence";
+export type SeasonalThemeScope = "all" | "home";
+
+export interface SeasonalThemeSetting {
+  theme: SeasonalThemeKey;
+  scope: SeasonalThemeScope;
+  greeting_id: string;
+  greeting_en: string;
+  start_date: string | null;
+  end_date: string | null;
+  updated_at: string | null;
+}
